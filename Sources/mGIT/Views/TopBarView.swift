@@ -119,8 +119,12 @@ struct TopBarView: View {
                     CircleIconButton(
                         title: "PR",
                         tooltip: L.t("topbar.prs"),
-                        isActive: state.paneMode == .pullRequests
+                        isActive: state.paneMode == .pullRequests && state.currentRepo != nil
                     ) {
+                        guard state.currentRepo != nil else {
+                            state.showRepositoriesSheet = true
+                            return
+                        }
                         if state.paneMode == .pullRequests {
                             state.paneMode = .changes
                         } else {
@@ -173,6 +177,7 @@ private struct CircleIconButton: View {
             .frame(width: 34, height: 34)
             .background(Circle().fill(isActive ? Theme.accentBg : Theme.panel))
             .overlay(Circle().strokeBorder(isActive ? Color.clear : Theme.separator, lineWidth: 0.5))
+            .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .help(tooltip)

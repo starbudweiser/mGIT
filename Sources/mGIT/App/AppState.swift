@@ -439,10 +439,10 @@ final class AppState: ObservableObject {
     }
 
     func openInTerminal() {
-        guard let repo = currentRepo else { return }
+        let targetPath = currentRepo?.path ?? FileManager.default.homeDirectoryForCurrentUser.path
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-        p.arguments = ["-a", "Terminal", repo.path]
+        p.arguments = ["-a", "Terminal", targetPath]
         try? p.run()
     }
 
