@@ -16,7 +16,7 @@ final class SettingsWindowController {
 
         let hosting = NSHostingController(rootView: SettingsView(state: AppState.shared, updater: Updater.shared))
         let win = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 620, height: 520),
+            contentRect: NSRect(x: 0, y: 0, width: 640, height: 620),
             styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -29,6 +29,7 @@ final class SettingsWindowController {
         win.standardWindowButton(.miniaturizeButton)?.isHidden = true
         win.standardWindowButton(.zoomButton)?.isHidden = true
         win.contentViewController = hosting
+        win.setContentSize(NSSize(width: 640, height: 620))
         win.mgitCenterOnMainWindow()
         win.makeKeyAndOrderFront(nil)
         self.window = win
@@ -38,9 +39,10 @@ final class SettingsWindowController {
 struct SettingsView: View {
     @ObservedObject var state: AppState
     @ObservedObject var updater: Updater
-    @State private var selectedTab = 2 // CLI & MCP mis en avant à l'ouverture
+    @State private var selectedTab = 2
     @State private var copiedConfig = false
     @State private var showLogs = false
+    @State private var cliInstalledPath: String? = SettingsView.detectInstalledCLI()
 
     private var mcpConfigSnippet: String {
         """
@@ -55,18 +57,27 @@ struct SettingsView: View {
         """
     }
 
+    private static func detectInstalledCLI() -> String? {
+        let candidates = [
+            "/usr/local/bin/mgit",
+            FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/bin/mgit").path
+        ]
+        return candidates.first { FileManager.default.fileExists(atPath: $0) }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            // Barre d'onglets 78 px (Flat Mat)
-            HStack(spacing: 4) {
-                Spacer().frame(width: 70)
-                settingsTab(icon: "gearshape", title: L.t("settings.tab.general"), idx: 0)
-                settingsTab(icon: "point.topleft.down.to.point.bottomright.curvepath", title: L.t("settings.tab.git"), idx: 1)
-                settingsTab(icon: "bolt.horizontal", title: L.t("settings.tab.mcp"), idx: 2)
-                settingsTab(icon: "arrow.triangle.2.circlepath", title: L.t("settings.tab.updates"), idx: 3)
+            // Barre d'onglets centrée avec pastilles pastel
+            HStack(spacing: 8) {
+                Spacer()
+                settingsTab(icon: "gearshape.fill", title: L.t("settings.tab.general"), bg: Theme.accentBg, fg: Theme.accentText, idx: 0)
+                settingsTab(icon: "point.topleft.down.to.point.bottomright.curvepath", title: L.t("settings.tab.git"), bg: Theme.okBg, fg: Theme.ok, idx: 1)
+                settingsTab(icon: "bolt.horizontal.fill", title: L.t("settings.tab.mcp"), bg: Theme.lavBg, fg: Theme.lav, idx: 2)
+                settingsTab(icon: "arrow.triangle.2.circlepath", title: L.t("settings.tab.updates"), bg: Theme.warnBg, fg: Theme.warn, idx: 3)
                 Spacer()
             }
-            .frame(height: 78)
+            .frame(height: 82)
+            .background(Theme.panel.opacity(0.6))
             .overlay(alignment: .bottom) { Rectangle().fill(Theme.separator).frame(height: 0.5) }
 
             ScrollView {
@@ -78,47 +89,80 @@ struct SettingsView: View {
                     default: updatesTab
                     }
                 }
-                .padding(20)
+                .padding(.horizontal, 22)
+                .padding(.vertical, 18)
             }
         }
-        .frame(width: 620, height: 520)
+        .frame(width: 640, height: 620)
         .background(Theme.bg)
+        .tint(Theme.accent)
     }
 
-    private func settingsTab(icon: String, title: String, idx: Int) -> some View {
-        Button { selectedTab = idx } label: {
-            VStack(spacing: 4) {
-                Image(systemName: icon)
-                    .font(.system(size: 16, weight: .medium))
+    private func settingsTab(icon: String, title: String, bg: Color, fg: Color, idx: Int) -> some View {
+        let active = selectedTab == idx
+        return Button { selectedTab = idx } label: {
+            VStack(spacing: 5) {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(active ? fg : bg)
+                    .frame(width: 28, height: 28)
+                    .overlay(
+                        Image(systemName: icon)
+                            .font(.system(size: 13.5, weight: .semibold))
+                            .foregroundColor(active ? Theme.onAccent : fg)
+                    )
                 Text(title)
-                    .font(.system(size: 11, weight: selectedTab == idx ? .semibold : .medium))
+                    .font(.system(size: 11, weight: active ? .semibold : .medium))
+                    .foregroundColor(active ? Theme.text : Theme.textSecondary)
             }
-            .foregroundColor(selectedTab == idx ? Theme.text : Theme.textSecondary)
-            .frame(width: 88, height: 52)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(selectedTab == idx ? Theme.selected : Color.clear))
+            .frame(width: 92, height: 60)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(active ? Theme.selected : Color.clear)
+            )
         }
         .buttonStyle(.plain)
     }
 
+    private func sectionHeader(_ title: String, color: Color = Theme.accentText) -> some View {
+        Text(title)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundColor(color)
+            .padding(.horizontal, 6)
+    }
+
+    private func rowIcon(_ systemName: String, bg: Color, fg: Color) -> some View {
+        RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(bg)
+            .frame(width: 28, height: 28)
+            .overlay(
+                Image(systemName: systemName)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(fg)
+            )
+    }
+
     private var generalTab: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(L.t("settings.tab.general"))
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(Theme.textSecondary)
-                .padding(.horizontal, 8)
+            sectionHeader(L.t("settings.tab.general"), color: Theme.accentText)
 
             VStack(spacing: 0) {
-                settingsRow(title: L.t("settings.theme")) {
+                settingsRow(
+                    icon: "circle.lefthalf.filled", iconBg: Theme.accentBg, iconFg: Theme.accentText,
+                    title: L.t("settings.theme")
+                ) {
                     HStack(spacing: 2) {
                         themeChoice(L.t("settings.theme.light"), mode: .light)
                         themeChoice(L.t("settings.theme.dark"), mode: .dark)
                         themeChoice(L.t("settings.theme.auto"), mode: .auto)
                     }
                     .padding(2)
-                    .background(Capsule().fill(Theme.control))
+                    .background(Capsule().fill(Theme.sunken))
                 }
-                Divider().background(Theme.separator)
-                settingsRow(title: L.t("settings.language")) {
+                rowDivider
+                settingsRow(
+                    icon: "globe", iconBg: Theme.lavBg, iconFg: Theme.lav,
+                    title: L.t("settings.language")
+                ) {
                     Picker("", selection: $state.language) {
                         Text(L.t("settings.lang.system")).tag(AppLanguage.system)
                         Text("Français").tag(AppLanguage.fr)
@@ -129,8 +173,11 @@ struct SettingsView: View {
                     .labelsHidden()
                     .frame(width: 150)
                 }
-                Divider().background(Theme.separator)
-                settingsRow(title: L.t("settings.editor")) {
+                rowDivider
+                settingsRow(
+                    icon: "chevron.left.forwardslash.chevron.right", iconBg: Theme.okBg, iconFg: Theme.ok,
+                    title: L.t("settings.editor")
+                ) {
                     Picker("", selection: $state.externalEditor) {
                         Text("Cursor").tag("Cursor")
                         Text("Visual Studio Code").tag("Visual Studio Code")
@@ -142,146 +189,219 @@ struct SettingsView: View {
                     .frame(width: 170)
                 }
             }
-            .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Theme.control))
+            .matSurface(radius: 13, fill: Theme.panel)
         }
     }
 
     private func themeChoice(_ title: String, mode: AppThemeMode) -> some View {
-        Button { state.themeMode = mode } label: {
+        let active = state.themeMode == mode
+        return Button { state.themeMode = mode } label: {
             Text(title)
-                .font(.system(size: 11.5, weight: .medium))
-                .foregroundColor(state.themeMode == mode ? Theme.text : Theme.textSecondary)
-                .padding(.horizontal, 10)
+                .font(.system(size: 11.5, weight: active ? .semibold : .medium))
+                .foregroundColor(active ? Theme.onAccent : Theme.textSecondary)
+                .padding(.horizontal, 11)
                 .padding(.vertical, 4)
-                .background(Capsule().fill(state.themeMode == mode ? Theme.selected : Color.clear))
+                .background(Capsule().fill(active ? Theme.accent : Color.clear))
         }
         .buttonStyle(.plain)
     }
 
     private var gitTab: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(L.t("settings.git.identity"))
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(Theme.textSecondary)
-                .padding(.horizontal, 8)
+            sectionHeader(L.t("settings.git.identity"), color: Theme.ok)
 
             VStack(spacing: 0) {
-                settingsRow(title: L.t("settings.git.name")) {
+                settingsRow(
+                    icon: "person.fill", iconBg: Theme.accentBg, iconFg: Theme.accentText,
+                    title: L.t("settings.git.name")
+                ) {
                     Text(state.gitUserName.isEmpty ? "—" : state.gitUserName)
                         .font(.system(size: 12, design: .monospaced))
-                        .foregroundColor(Theme.textSecondary)
+                        .foregroundColor(Theme.text)
                 }
-                Divider().background(Theme.separator)
-                settingsRow(title: L.t("settings.git.email")) {
+                rowDivider
+                settingsRow(
+                    icon: "envelope.fill", iconBg: Theme.lavBg, iconFg: Theme.lav,
+                    title: L.t("settings.git.email")
+                ) {
                     Text(state.gitUserEmail.isEmpty ? "—" : state.gitUserEmail)
                         .font(.system(size: 12, design: .monospaced))
                         .foregroundColor(Theme.textSecondary)
                 }
-                Divider().background(Theme.separator)
-                settingsRow(title: L.t("settings.git.gh")) {
+                rowDivider
+                settingsRow(
+                    icon: "checkmark.seal.fill", iconBg: Theme.okBg, iconFg: Theme.ok,
+                    title: L.t("settings.git.gh")
+                ) {
                     Text(state.ghStatusText)
                         .font(.system(size: 11.5, weight: .semibold))
                         .foregroundColor(Theme.ok)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 2)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 3)
                         .background(Capsule().fill(Theme.okBg))
                 }
             }
-            .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Theme.control))
+            .matSurface(radius: 13, fill: Theme.panel)
         }
     }
 
     private var mcpTab: some View {
         VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(L.t("mcp.cli_section"))
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(Theme.textSecondary)
-                    .padding(.horizontal, 8)
+            // 1. CLI
+            VStack(alignment: .leading, spacing: 7) {
+                sectionHeader(L.t("mcp.cli_section"), color: Theme.accentText)
 
                 VStack(spacing: 0) {
                     settingsRow(
+                        icon: "terminal.fill", iconBg: Theme.accentBg, iconFg: Theme.accentText,
                         title: L.t("mcp.cli_cmd"),
-                        subtitle: AppPaths.cliBinaryPath
+                        subtitle: cliInstalledPath ?? AppPaths.cliBinaryPath
                     ) {
-                        SmallActionButton(title: L.t("mcp.cli_install")) {
-                            _ = state.installCLISymlink()
+                        Button {
+                            let installed = state.installCLISymlink()
+                            if !installed.isEmpty { cliInstalledPath = installed }
+                        } label: {
+                            HStack(spacing: 5) {
+                                if cliInstalledPath != nil {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 10.5, weight: .bold))
+                                }
+                                Text(cliInstalledPath != nil ? L.t("mcp.cli_installed") : L.t("mcp.cli_install"))
+                                    .font(.system(size: 12, weight: .semibold))
+                            }
+                            .foregroundColor(cliInstalledPath != nil ? Theme.ok : Theme.onAccent)
+                            .padding(.horizontal, 12)
+                            .frame(height: 30)
+                            .background(Capsule().fill(cliInstalledPath != nil ? Theme.okBg : Theme.accent))
                         }
+                        .buttonStyle(.plain)
                     }
                 }
-                .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Theme.control))
+                .matSurface(radius: 13, fill: Theme.panel)
             }
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text(L.t("mcp.server_section"))
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(Theme.textSecondary)
-                    .padding(.horizontal, 8)
+            // 2. Serveur MCP local
+            VStack(alignment: .leading, spacing: 7) {
+                HStack {
+                    sectionHeader(L.t("mcp.server_section"), color: Theme.lav)
+                    Spacer()
+                    HStack(spacing: 5) {
+                        Circle()
+                            .fill(state.mcpBridgeRunning ? Theme.ok : Theme.err)
+                            .frame(width: 7, height: 7)
+                        Text(state.mcpBridgeRunning ? L.t("status.mcp_active") : L.t("status.mcp_off"))
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(state.mcpBridgeRunning ? Theme.ok : Theme.err)
+                    }
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(state.mcpBridgeRunning ? Theme.okBg : Theme.errBg))
+                }
 
                 VStack(spacing: 0) {
                     settingsRow(
+                        icon: "bolt.horizontal.fill", iconBg: Theme.lavBg, iconFg: Theme.lav,
                         title: L.t("mcp.enable"),
                         subtitle: AppPaths.socketPath
                     ) {
                         Toggle("", isOn: $state.mcpEnabled).labelsHidden().toggleStyle(.switch)
                     }
-                    Divider().background(Theme.separator)
+                    rowDivider
                     settingsRow(
+                        icon: "shield.lefthalf.filled", iconBg: Theme.warnBg, iconFg: Theme.warn,
                         title: L.t("mcp.confirm_destructive"),
                         subtitle: L.t("mcp.confirm_sub")
                     ) {
                         Toggle("", isOn: $state.mcpConfirmDestructive).labelsHidden().toggleStyle(.switch)
                     }
                 }
-                .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Theme.control))
+                .matSurface(radius: 13, fill: Theme.panel)
             }
 
+            // 3. Configuration JSON colorée
             VStack(alignment: .leading, spacing: 8) {
-                Text(L.t("mcp.config_title"))
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(Theme.textSecondary)
-                    .padding(.horizontal, 8)
+                sectionHeader(L.t("mcp.config_title"), color: Theme.ok)
 
-                Text(mcpConfigSnippet)
-                    .font(.system(size: 11.5, design: .monospaced))
-                    .foregroundColor(Theme.text)
-                    .textSelection(.enabled)
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.sunken))
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.separator, lineWidth: 0.5))
+                VStack(alignment: .leading, spacing: 2) {
+                    jsonLine("{", color: Theme.textSecondary)
+                    jsonKeyValue("  \"mcpServers\"", ": {", keyColor: Theme.accentText, valColor: Theme.textSecondary)
+                    jsonKeyValue("    \"mgit\"", ": {", keyColor: Theme.lav, valColor: Theme.textSecondary)
+                    jsonKeyValue("      \"command\"", ": \"\(AppPaths.cliBinaryPath)\",", keyColor: Theme.accentText, valColor: Theme.ok)
+                    jsonKeyValue("      \"args\"", ": [\"mcp\"]", keyColor: Theme.accentText, valColor: Theme.warn)
+                    jsonLine("    }", color: Theme.textSecondary)
+                    jsonLine("  }", color: Theme.textSecondary)
+                    jsonLine("}", color: Theme.textSecondary)
+                }
+                .font(.system(size: 11.5, design: .monospaced))
+                .textSelection(.enabled)
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Theme.sunken))
+                .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Theme.separator, lineWidth: 0.5))
 
                 HStack {
-                    SmallActionButton(title: L.t("mcp.logs", state.mcpLogs.count)) {
+                    Button {
                         showLogs.toggle()
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "list.bullet.rectangle")
+                                .font(.system(size: 11.5))
+                            Text(L.t("mcp.logs", state.mcpLogs.count))
+                                .font(.system(size: 12, weight: .medium))
+                        }
+                        .foregroundColor(Theme.lav)
+                        .padding(.horizontal, 12)
+                        .frame(height: 30)
+                        .background(Capsule().fill(Theme.lavBg))
                     }
+                    .buttonStyle(.plain)
+
                     Spacer()
-                    Button(copiedConfig ? L.t("mcp.copied") : L.t("mcp.copy_config")) {
+
+                    Button {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(mcpConfigSnippet, forType: .string)
                         copiedConfig = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { copiedConfig = false }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: copiedConfig ? "checkmark" : "doc.on.doc")
+                                .font(.system(size: 11.5, weight: .semibold))
+                            Text(copiedConfig ? L.t("mcp.copied") : L.t("mcp.copy_config"))
+                                .font(.system(size: 12, weight: .semibold))
+                        }
+                        .foregroundColor(copiedConfig ? Theme.ok : Theme.onAccent)
+                        .padding(.horizontal, 14)
+                        .frame(height: 30)
+                        .background(Capsule().fill(copiedConfig ? Theme.okBg : Theme.accent))
                     }
                     .buttonStyle(.plain)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(Theme.onAccent)
-                    .padding(.horizontal, 14)
-                    .frame(height: 30)
-                    .background(Capsule().fill(Theme.accent))
                 }
 
                 if showLogs {
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(state.mcpLogs.prefix(12)) { entry in
-                            HStack {
-                                Text("[\(entry.source)] \(entry.method)")
-                                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                                    .foregroundColor(entry.succeeded ? Theme.ok : Theme.err)
-                                Text(entry.summary)
-                                    .font(.system(size: 11))
-                                    .foregroundColor(Theme.textSecondary)
-                                    .lineLimit(1)
-                                Spacer()
+                    VStack(alignment: .leading, spacing: 5) {
+                        if state.mcpLogs.isEmpty {
+                            Text(L.t("mcp.logs_empty"))
+                                .font(.system(size: 11.5))
+                                .foregroundColor(Theme.textSecondary)
+                        } else {
+                            ForEach(state.mcpLogs.prefix(10)) { entry in
+                                HStack(spacing: 8) {
+                                    Text(entry.source.uppercased())
+                                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                        .foregroundColor(Theme.lav)
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .background(Capsule().fill(Theme.lavBg))
+                                    Text(entry.method)
+                                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                                        .foregroundColor(entry.succeeded ? Theme.ok : Theme.err)
+                                    Text(entry.summary)
+                                        .font(.system(size: 11))
+                                        .foregroundColor(Theme.textSecondary)
+                                        .lineLimit(1)
+                                    Spacer()
+                                }
                             }
                         }
                     }
@@ -292,19 +412,30 @@ struct SettingsView: View {
         }
     }
 
+    private func jsonLine(_ text: String, color: Color) -> some View {
+        Text(text).foregroundColor(color)
+    }
+
+    private func jsonKeyValue(_ key: String, _ val: String, keyColor: Color, valColor: Color) -> some View {
+        (Text(key).foregroundColor(keyColor) + Text(val).foregroundColor(valColor))
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
     private var updatesTab: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(L.t("upd.section"))
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(Theme.textSecondary)
-                .padding(.horizontal, 8)
+            sectionHeader(L.t("upd.section"), color: Theme.warn)
 
             VStack(spacing: 0) {
-                settingsRow(title: L.t("upd.auto")) {
+                settingsRow(
+                    icon: "arrow.down.circle.fill", iconBg: Theme.warnBg, iconFg: Theme.warn,
+                    title: L.t("upd.auto")
+                ) {
                     Toggle("", isOn: $updater.autoUpdate).labelsHidden().toggleStyle(.switch)
                 }
-                Divider().background(Theme.separator)
+                rowDivider
                 settingsRow(
+                    icon: "sparkles", iconBg: Theme.okBg, iconFg: Theme.ok,
                     title: "\(L.t("upd.current")) : \(updater.currentVersion) (\(updater.buildNumber))",
                     subtitle: updateStatusText
                 ) {
@@ -316,16 +447,22 @@ struct SettingsView: View {
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(Theme.onAccent)
                         .padding(.horizontal, 12)
-                        .frame(height: 28)
+                        .frame(height: 30)
                         .background(Capsule().fill(Theme.accent))
                     } else {
-                        SmallActionButton(title: L.t("upd.check")) {
+                        Button(L.t("upd.check")) {
                             Task { await updater.check() }
                         }
+                        .buttonStyle(.plain)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.onAccent)
+                        .padding(.horizontal, 12)
+                        .frame(height: 30)
+                        .background(Capsule().fill(Theme.accent))
                     }
                 }
             }
-            .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Theme.control))
+            .matSurface(radius: 13, fill: Theme.panel)
         }
     }
 
@@ -340,27 +477,39 @@ struct SettingsView: View {
         }
     }
 
+    private var rowDivider: some View {
+        Rectangle()
+            .fill(Theme.separator)
+            .frame(height: 0.5)
+            .padding(.leading, 54)
+    }
+
     private func settingsRow<Control: View>(
+        icon: String,
+        iconBg: Color,
+        iconFg: Color,
         title: String,
         subtitle: String? = nil,
         @ViewBuilder control: () -> Control
     ) -> some View {
         HStack(spacing: 12) {
+            rowIcon(icon, bg: iconBg, fg: iconFg)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 12.5, weight: .medium))
                     .foregroundColor(Theme.text)
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
                         .font(.system(size: 11.5))
                         .foregroundColor(Theme.textSecondary)
                         .lineLimit(2)
+                        .truncationMode(.middle)
                 }
             }
-            Spacer()
+            Spacer(minLength: 10)
             control()
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.vertical, 11)
     }
 }
