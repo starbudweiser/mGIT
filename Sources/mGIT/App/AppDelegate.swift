@@ -69,6 +69,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func handleCaptureIfRequested() async {
+        if let idx = CommandLine.arguments.firstIndex(of: "--capture-settings"),
+           idx + 1 < CommandLine.arguments.count {
+            let outputPath = CommandLine.arguments[idx + 1]
+            let settingsWin = SettingsWindowController.shared.show(silent: true)
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            if let contentView = settingsWin.contentView {
+                let bounds = contentView.bounds
+                if let rep = contentView.bitmapImageRepForCachingDisplay(in: bounds) {
+                    contentView.cacheDisplay(in: bounds, to: rep)
+                    if let png = rep.representation(using: .png, properties: [:]) {
+                        try? png.write(to: URL(fileURLWithPath: outputPath))
+                    }
+                }
+            }
+            NSApp.terminate(nil)
+            return
+        }
+
         guard let idx = CommandLine.arguments.firstIndex(of: "--capture"),
               idx + 1 < CommandLine.arguments.count,
               let win = mainWindow else { return }

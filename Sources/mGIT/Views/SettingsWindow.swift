@@ -7,11 +7,12 @@ final class SettingsWindowController {
     static let shared = SettingsWindowController()
     private var window: NSWindow?
 
-    func show() {
+    @discardableResult
+    func show(silent: Bool = false) -> NSWindow {
         if let existing = window {
             existing.mgitCenterOnMainWindow()
-            existing.makeKeyAndOrderFront(nil)
-            return
+            if silent { existing.orderBack(nil) } else { existing.makeKeyAndOrderFront(nil) }
+            return existing
         }
 
         let hosting = NSHostingController(rootView: SettingsView(state: AppState.shared, updater: Updater.shared))
@@ -31,8 +32,9 @@ final class SettingsWindowController {
         win.contentViewController = hosting
         win.setContentSize(NSSize(width: 640, height: 620))
         win.mgitCenterOnMainWindow()
-        win.makeKeyAndOrderFront(nil)
+        if silent { win.orderBack(nil) } else { win.makeKeyAndOrderFront(nil) }
         self.window = win
+        return win
     }
 }
 
@@ -304,7 +306,7 @@ struct SettingsView: View {
                         title: L.t("mcp.enable"),
                         subtitle: AppPaths.socketPath
                     ) {
-                        Toggle("", isOn: $state.mcpEnabled).labelsHidden().toggleStyle(.switch)
+                        SandToggle(isOn: $state.mcpEnabled)
                     }
                     rowDivider
                     settingsRow(
@@ -312,7 +314,7 @@ struct SettingsView: View {
                         title: L.t("mcp.confirm_destructive"),
                         subtitle: L.t("mcp.confirm_sub")
                     ) {
-                        Toggle("", isOn: $state.mcpConfirmDestructive).labelsHidden().toggleStyle(.switch)
+                        SandToggle(isOn: $state.mcpConfirmDestructive)
                     }
                 }
                 .matSurface(radius: 13, fill: Theme.panel)
@@ -431,7 +433,7 @@ struct SettingsView: View {
                     icon: "arrow.down.circle.fill", iconBg: Theme.warnBg, iconFg: Theme.warn,
                     title: L.t("upd.auto")
                 ) {
-                    Toggle("", isOn: $updater.autoUpdate).labelsHidden().toggleStyle(.switch)
+                    SandToggle(isOn: $updater.autoUpdate)
                 }
                 rowDivider
                 settingsRow(
@@ -511,5 +513,28 @@ struct SettingsView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
+    }
+}
+
+private struct SandToggle: View {
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Button {
+            withAnimation(.spring(response: 0.22, dampingFraction: 0.9)) {
+                isOn.toggle()
+            }
+        } label: {
+            ZStack(alignment: isOn ? .trailing : .leading) {
+                Capsule()
+                    .fill(isOn ? Theme.accent : Theme.controlHover)
+                    .frame(width: 38, height: 22)
+                Circle()
+                    .fill(Color.white)
+                    .frame(width: 18, height: 18)
+                    .padding(2)
+            }
+        }
+        .buttonStyle(.plain)
     }
 }
