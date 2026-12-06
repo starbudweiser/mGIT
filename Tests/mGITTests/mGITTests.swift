@@ -111,5 +111,20 @@ final class mGITTests: XCTestCase {
         try await git.createBranch(named: "feat/test", checkout: true, in: tmp)
         let branches = try await git.branches(in: tmp)
         XCTAssertTrue(branches.contains(where: { $0.name == "feat/test" && $0.isCurrent }))
+
+        // Test tags + graphe topologique multi-branches façon GitUp
+        try "ligne 2\n".write(to: fileURL, atomically: true, encoding: .utf8)
+        try await git.stage(paths: ["notes.txt"], in: tmp)
+        try await git.commit(summary: "Commit sur feat/test", in: tmp)
+        try await git.createTag(named: "v0.1.0", in: tmp)
+
+        let graph = try await git.commitGraph(limit: 50, in: tmp)
+        XCTAssertEqual(graph.nodes.count, 2)
+        XCTAssertEqual(graph.edges.count, 1)
+        XCTAssertTrue(graph.nodes[0].isHead)
+        XCTAssertTrue(graph.nodes[0].refs.contains(where: { $0.kind == .tag && $0.name == "v0.1.0" }))
+
+        let tags = try await git.listTags(in: tmp)
+        XCTAssertEqual(tags.first?.name, "v0.1.0")
     }
 }

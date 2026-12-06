@@ -220,6 +220,9 @@ final class MCPBridgeServer: @unchecked Sendable {
                     }
                     switch view {
                     case "history": AppState.shared.paneMode = .history
+                    case "map", "graph":
+                        AppState.shared.paneMode = .map
+                        Task { await AppState.shared.refreshAll() }
                     case "prs", "pull_requests":
                         AppState.shared.paneMode = .pullRequests
                         Task { await AppState.shared.loadPullRequests() }
@@ -235,6 +238,78 @@ final class MCPBridgeServer: @unchecked Sendable {
                 let limit = Int(req.params["limit"] ?? "20") ?? 20
                 let logs = AppPaths.readAgentLogs(limit: limit)
                 resp = BridgeResponse(ok: true, message: "\(logs.count) entrée(s)", jsonPayload: encodeJSON(logs))
+
+            case "graph":
+                guard let url = await resolveRepoURL() else { throw GitError.invalidRepository("Aucun dépôt actif") }
+                let limit = Int(req.params["limit"] ?? "120") ?? 120
+                let graph = try await git.commitGraph(limit: limit, in: url)
+                resp = BridgeResponse(ok: true, message: "\(graph.nodes.count) commits · \(graph.maxLanes) pistes", jsonPayload: encodeJSON(graph))
+
+            case "cherry_pick":
+                guard let url = await resolveRepoURL(), let sha = req.params["sha"] else {
+                    throw GitError.commandFailed("Paramètre 'sha' requis.")
+                }
+                try await git.cherryPick(sha: sha, in: url)
+                await AppState.shared.refreshAll()
+                resp = BridgeResponse(ok: true, message: "Cherry-pick effectué : \(sha)")
+
+            case "rebase":
+                guard let url = await resolveRepoURL(), let target = req.params["target"] else {
+                    throw GitError.commandFailed("Paramètre 'target' requis.")
+                }
+                guard await requireGuardIfNeeded(action: "rebase", detail: target) else { throw GitError.cancelled }
+                try await git.rebase(onto: target, in: url)
+                await AppState.shared.refreshAll()
+                resp = BridgeResponse(ok: true, message: "Rebase terminé sur \(target)")
+
+            case "reset":
+                guard let url = await resolveRepoURL(), let target = req.params["target"] else {
+                    throw GitError.commandFailed("Paramètre 'target' requis.")
+                }
+                let mode = req.params["mode"] ?? "soft"
+                if mode != "soft" {
+                    guard await requireGuardIfNeeded(action: "reset --\(mode)", detail: target) else { throw GitError.cancelled }
+                }
+                try await git.reset(to: target, mode: mode, in: url)
+                await AppState.shared.refreshAll()
+                resp = BridgeResponse(ok: true, message: "Reset --\(mode) vers \(target)")
+
+            case "squash":
+                guard let url = await resolveRepoURL(), let msg = req.params["message"] else {
+                    throw GitError.commandFailed("Paramètre 'message' requis.")
+                }
+                let count = Int(req.params["count"] ?? "2") ?? 2
+                try await git.squashLast(count: count, message: msg, in: url)
+                await AppState.shared.refreshAll()
+                resp = BridgeResponse(ok: true, message: "Squash de \(count) commits effectué")
+
+            case "list_tags":
+                guard let url = await resolveRepoURL() else { throw GitError.invalidRepository("Aucun dépôt actif") }
+                let tags = try await git.listTags(in: url)
+                resp = BridgeResponse(ok: true, message: "\(tags.count) tag(s)", jsonPayload: encodeJSON(tags))
+
+            case "create_tag":
+                guard let url = await resolveRepoURL(), let name = req.params["name"] else {
+                    throw GitError.commandFailed("Paramètre 'name' requis.")
+                }
+                try await git.createTag(named: name, at: req.params["sha"], in: url)
+                await AppState.shared.refreshAll()
+                resp = BridgeResponse(ok: true, message: "Tag créé : \(name)")
+
+            case "delete_tag":
+                guard let url = await resolveRepoURL(), let name = req.params["name"] else {
+                    throw GitError.commandFailed("Paramètre 'name' requis.")
+                }
+                guard await requireGuardIfNeeded(action: "delete_tag", detail: name) else { throw GitError.cancelled }
+                try await git.deleteTag(named: name, in: url)
+                await AppState.shared.refreshAll()
+                resp = BridgeResponse(ok: true, message: "Tag supprimé : \(name)")
+
+            case "reflog":
+                guard let url = await resolveRepoURL() else { throw GitError.invalidRepository("Aucun dépôt actif") }
+                let limit = Int(req.params["limit"] ?? "25") ?? 25
+                let entries = try await git.reflog(limit: limit, in: url)
+                resp = BridgeResponse(ok: true, message: "\(entries.count) entrées reflog", jsonPayload: encodeJSON(entries))
 
             case "status":
                 guard let url = await resolveRepoURL() else { throw GitError.invalidRepository("Aucun dépôt actif") }

@@ -30,6 +30,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             AppState.shared.currentRepo = repo
         }
 
+        if let viewIdx = CommandLine.arguments.firstIndex(of: "--view"),
+           viewIdx + 1 < CommandLine.arguments.count {
+            switch CommandLine.arguments[viewIdx + 1] {
+            case "map": AppState.shared.paneMode = .map
+            case "history": AppState.shared.paneMode = .history
+            case "prs": AppState.shared.paneMode = .pullRequests
+            default: AppState.shared.paneMode = .changes
+            }
+        }
+
         buildMenuBar()
         createMainWindow(showImmediately: !isSilentLaunch)
 

@@ -342,4 +342,112 @@ public final class GitService: Sendable {
         guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
         return res.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
     }
+
+    // MARK: - Mapping visuel & commandes GitUp
+
+    public func commitGraph(limit: Int = 120, in repoURL: URL) async throws -> CommitGraph {
+        let sep = "\u{1F}"
+        let rec = "\u{1E}"
+        let format = ["%H", "%h", "%P", "%s", "%an", "%cr", "%D"].joined(separator: sep) + rec
+        let res = try await runner.runGit(
+            ["log", "--all", "--topo-order", "-n", "\(limit)", "--pretty=format:\(format)"],
+            in: repoURL
+        )
+        if res.exitCode != 0 {
+            if res.stderr.contains("does not have any commits") { return CommitGraph() }
+            throw GitError.commandFailed(res.stderr)
+        }
+        return GraphLayout.build(from: res.stdout)
+    }
+
+    public func headSha(in repoURL: URL) async -> String? {
+        guard let res = try? await runner.runGit(["rev-parse", "HEAD"], in: repoURL),
+              res.exitCode == 0 else { return nil }
+        let s = res.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+        return s.isEmpty ? nil : s
+    }
+
+    public func createBranch(named name: String, at targetSha: String, checkout: Bool = true, in repoURL: URL) async throws {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { throw GitError.commandFailed("Nom de branche vide.") }
+        let args = checkout ? ["checkout", "-b", clean, targetSha] : ["branch", clean, targetSha]
+        let res = try await runner.runGit(args, in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+    }
+
+    public func cherryPick(sha: String, in repoURL: URL) async throws {
+        let res = try await runner.runGit(["cherry-pick", sha], in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr.isEmpty ? res.stdout : res.stderr) }
+    }
+
+    public func rebase(onto target: String, in repoURL: URL) async throws {
+        let res = try await runner.runGit(["rebase", target], in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr.isEmpty ? res.stdout : res.stderr) }
+    }
+
+    public func reset(to target: String, mode: String = "soft", in repoURL: URL) async throws {
+        let flag: String
+        switch mode.lowercased() {
+        case "mixed": flag = "--mixed"
+        case "hard": flag = "--hard"
+        default: flag = "--soft"
+        }
+        let res = try await runner.runGit(["reset", flag, target], in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+    }
+
+    public func squashLast(count: Int, message: String, in repoURL: URL) async throws {
+        guard count >= 2 else { throw GitError.commandFailed("Il faut au moins 2 commits pour un squash.") }
+        let resetRes = try await runner.runGit(["reset", "--soft", "HEAD~\(count)"], in: repoURL)
+        guard resetRes.exitCode == 0 else { throw GitError.commandFailed(resetRes.stderr) }
+        try await commit(summary: message, in: repoURL)
+    }
+
+    public func listTags(in repoURL: URL) async throws -> [TagItem] {
+        let res = try await runner.runGit(
+            ["tag", "-l", "--sort=-creatordate", "--format=%(refname:short)|%(objectname:short)|%(contents:subject)"],
+            in: repoURL
+        )
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+        return res.stdout.split(whereSeparator: \.isNewline).compactMap { line in
+            let parts = line.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false).map(String.init)
+            guard parts.count >= 2 else { return nil }
+            return TagItem(name: parts[0], shortSha: parts[1], subject: parts.count > 2 ? parts[2] : "")
+        }
+    }
+
+    public func createTag(named name: String, at sha: String? = nil, in repoURL: URL) async throws {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { throw GitError.commandFailed("Nom de tag vide.") }
+        var args = ["tag", clean]
+        if let sha, !sha.isEmpty { args.append(sha) }
+        let res = try await runner.runGit(args, in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+    }
+
+    public func deleteTag(named name: String, in repoURL: URL) async throws {
+        let res = try await runner.runGit(["tag", "-d", name], in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+    }
+
+    public func reflog(limit: Int = 25, in repoURL: URL) async throws -> [ReflogEntry] {
+        let sep = "\u{1F}"
+        let rec = "\u{1E}"
+        let format = ["%gd", "%H", "%h", "%gs", "%cr"].joined(separator: sep) + rec
+        let res = try await runner.runGit(["reflog", "-n", "\(limit)", "--pretty=format:\(format)"], in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+        return res.stdout.split(separator: Character(rec)).compactMap { raw in
+            let fields = raw.split(separator: Character(sep), omittingEmptySubsequences: false).map {
+                String($0).trimmingCharacters(in: .newlines)
+            }
+            guard fields.count >= 5 else { return nil }
+            return ReflogEntry(
+                selector: fields[0],
+                sha: fields[1],
+                shortSha: fields[2],
+                action: fields[3],
+                relativeDate: fields[4]
+            )
+        }
+    }
 }

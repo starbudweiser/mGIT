@@ -430,6 +430,7 @@ body{
     <button data-s="4">4. Pull Requests</button>
     <button data-s="5">5. Réglages & MCP</button>
     <button data-s="6">6. Accueil & À propos</button>
+    <button data-s="7">7. Carte visuelle (GitUp)</button>
   </nav>
   <span class="seg" id="themeSeg">
     <button data-th="sombre" class="on">Sombre</button>
@@ -1023,6 +1024,153 @@ body{
           <div class="about-muted">Inspiré de GitHub Desktop, sans lien avec GitHub, Inc.</div>
           <a class="about-support" href="https://github.com/sponsors/starbudweiser">♥ Soutenir le projet</a>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ÉCRAN 7 : CARTE VISUELLE (GITUP) ==================== -->
+  <section class="screen" id="s7">
+    <p class="screen-caption">Mapping visuel interactif façon GitUp : graphe multi-branches en courbes de Bézier pastel, badges HEAD / branches / origin / tags, pile Undo/Redo, Squash, Reflog et inspecteur de commit avec actions directes.</p>
+    <div class="win">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="lights"><i></i><i></i><i></i></div>
+          <div class="brand"><span class="m">m</span>GIT</div>
+        </div>
+        <div class="topbar-right">
+          <button class="pill-btn" type="button">
+            <span class="repo-ico">mG</span>
+            <span class="pill-meta"><span class="pill-label">Dépôt courant</span><span class="pill-val">mGIT <span class="chev">▾</span></span></span>
+          </button>
+          <button class="pill-btn" type="button">
+            <span class="pill-meta"><span class="pill-label">Branche courante</span><span class="pill-val mono">main <span class="chev">▾</span></span></span>
+          </button>
+          <button class="sync-btn" type="button"><span>Pousser origin</span><span class="sync-sub num">↑ 1 · ↓ 0</span></button>
+          <div class="icon-group">
+            <button class="ico-btn active" type="button" title="Carte visuelle (GitUp)">⎇</button>
+            <button class="ico-btn" type="button" title="Pull requests">PR</button>
+            <button class="ico-btn" type="button" title="Terminal">&gt;_</button>
+            <button class="ico-btn" type="button" title="Réglages">⚙</button>
+          </div>
+        </div>
+      </header>
+
+      <div style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 390px;gap:8px">
+        <!-- Graphe visuel -->
+        <main class="main-card">
+          <div class="diff-header" style="padding:9px 12px">
+            <div class="filter-input" style="max-width:250px;flex:none;width:250px">⌕ Rechercher dans la carte…</div>
+            <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
+              <button class="btn-sec" type="button">↩ Annuler</button>
+              <button class="btn-sec" type="button" style="opacity:.5">↪ Rétablir</button>
+              <button class="btn-sec" type="button">Squash (2)</button>
+              <button class="btn-sec" type="button">Reflog</button>
+              <span class="tag-neu num">7 commits · 3 pistes</span>
+            </div>
+          </div>
+
+          <div style="flex:1;position:relative;overflow:auto;padding:8px 0">
+            <svg width="96" height="280" style="position:absolute;top:8px;left:0;pointer-events:none">
+              <!-- Piste 0 (orange sable) -->
+              <line x1="24" y1="19" x2="24" y2="247" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round"/>
+              <!-- Branchement piste 1 (menthe) -->
+              <path d="M24,19 C24,42 46,34 46,57 L46,133 C46,152 24,152 24,171" fill="none" stroke="var(--ok)" stroke-width="2.2"/>
+              <!-- Branchement piste 2 (lavande) -->
+              <path d="M46,95 C46,114 68,114 68,133 L68,171 C68,190 24,190 24,209" fill="none" stroke="var(--lav)" stroke-width="2.2"/>
+              <!-- Nœuds -->
+              <circle cx="24" cy="19" r="10" fill="var(--acc)" opacity=".24"/>
+              <circle cx="24" cy="19" r="6.5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>
+              <circle cx="46" cy="57" r="5" fill="var(--ok)"/>
+              <circle cx="46" cy="95" r="5" fill="var(--ok)"/>
+              <circle cx="68" cy="133" r="5" fill="var(--lav)"/>
+              <circle cx="24" cy="171" r="5.5" fill="var(--card)" stroke="var(--acc)" stroke-width="2.4"/>
+              <circle cx="24" cy="209" r="4.8" fill="var(--acc)"/>
+              <circle cx="24" cy="247" r="4.8" fill="var(--acc)"/>
+            </svg>
+
+            <div style="display:flex;flex-direction:column">
+              <div class="file-row selected" style="height:38px;padding-left:94px;padding-right:14px">
+                <span class="mono" style="font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--acc);color:var(--onacc)">main</span>
+                <span class="tag-warn mono" style="font-size:10.5px;padding:2px 7px">v1.1.0</span>
+                <span class="file-name" style="font-weight:600">Ajouter la carte visuelle façon GitUp et Undo/Redo</span>
+                <span class="mono" style="font-size:11px;color:var(--t2)">e7a21c4</span>
+                <span style="font-size:11px;color:var(--t3);min-width:68px;text-align:right">à l'instant</span>
+              </div>
+              <div class="file-row" style="height:38px;padding-left:94px;padding-right:14px">
+                <span class="tag-ok mono" style="font-size:10.5px;padding:2px 7px">origin/feat/map</span>
+                <span class="file-name">Ajouter cherry-pick, rebase, squash et tags dans MCP</span>
+                <span class="mono" style="font-size:11px;color:var(--t2)">9c40d1b</span>
+                <span style="font-size:11px;color:var(--t3);min-width:68px;text-align:right">il y a 12 min</span>
+              </div>
+              <div class="file-row" style="height:38px;padding-left:94px;padding-right:14px">
+                <span class="file-name">Implémenter GraphLayout topologique multi-pistes</span>
+                <span class="mono" style="font-size:11px;color:var(--t2)">4b19f02</span>
+                <span style="font-size:11px;color:var(--t3);min-width:68px;text-align:right">il y a 28 min</span>
+              </div>
+              <div class="file-row" style="height:38px;padding-left:94px;padding-right:14px">
+                <span class="tag-lav mono" style="font-size:10.5px;padding:2px 7px">fix/reflog</span>
+                <span class="file-name">Ajouter le popover Reflog avec restauration soft</span>
+                <span class="mono" style="font-size:11px;color:var(--t2)">2d8a6e1</span>
+                <span style="font-size:11px;color:var(--t3);min-width:68px;text-align:right">il y a 1 h</span>
+              </div>
+              <div class="file-row" style="height:38px;padding-left:94px;padding-right:14px">
+                <span class="tag-ok mono" style="font-size:10.5px;padding:2px 7px">origin/main</span>
+                <span class="tag-warn mono" style="font-size:10.5px;padding:2px 7px">v1.0.0</span>
+                <span class="file-name">Ajouter le mode silencieux et le journal agent_calls.jsonl</span>
+                <span class="mono" style="font-size:11px;color:var(--t2)">61f3b9a</span>
+                <span style="font-size:11px;color:var(--t3);min-width:68px;text-align:right">il y a 2 h</span>
+              </div>
+              <div class="file-row" style="height:38px;padding-left:94px;padding-right:14px">
+                <span class="file-name">Aligner la barre supérieure sur une seule ligne (règle Socle)</span>
+                <span class="mono" style="font-size:11px;color:var(--t2)">900384c</span>
+                <span style="font-size:11px;color:var(--t3);min-width:68px;text-align:right">il y a 3 h</span>
+              </div>
+              <div class="file-row" style="height:38px;padding-left:94px;padding-right:14px">
+                <span class="file-name">Créer mGIT v1.0.0 (Flat Mat pastel orange sable)</span>
+                <span class="mono" style="font-size:11px;color:var(--t2)">b4ed074</span>
+                <span style="font-size:11px;color:var(--t3);min-width:68px;text-align:right">aujourd'hui</span>
+              </div>
+            </div>
+          </div>
+
+          <footer class="statusbar">
+            <span><i class="dot"></i>origin/main à jour</span>
+            <span class="num">1 commit en avance</span>
+            <span class="status-right">
+              <span><i class="dot acc"></i>CLI / MCP actif</span>
+              <span class="mono">git 2.54.0</span>
+            </span>
+          </footer>
+        </main>
+
+        <!-- Inspecteur GitUp à droite -->
+        <aside class="sidebar" style="width:auto">
+          <div style="padding:14px;border-bottom:.5px solid var(--sep);display:flex;flex-direction:column;gap:10px">
+            <div style="font-size:14px;font-weight:700;line-height:1.35">Ajouter la carte visuelle façon GitUp et Undo/Redo</div>
+            <div style="display:flex;gap:8px;align-items:center;font-size:11.5px;color:var(--t2)">
+              <span class="tag-acc mono">e7a21c4</span>
+              <span>Stéphan</span>
+              <span style="margin-left:auto;color:var(--t3)">à l'instant</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
+              <button class="btn-pri" style="height:28px;font-size:11.5px;border-radius:8px" type="button">Checkout</button>
+              <button class="btn-sec" style="height:28px;font-size:11.5px;border-radius:8px" type="button">Branche ici</button>
+              <button class="btn-sec" style="height:28px;font-size:11.5px;border-radius:8px" type="button">Tag</button>
+              <button class="btn-sec" style="height:28px;font-size:11.5px;border-radius:8px" type="button">Cherry-pick</button>
+              <button class="btn-sec" style="height:28px;font-size:11.5px;border-radius:8px" type="button">Rebase ici</button>
+              <button class="btn-sec" style="height:28px;font-size:11.5px;border-radius:8px" type="button">Reset (soft)</button>
+            </div>
+          </div>
+          <div class="diff-body">
+            <div class="hunk-bar"><span>Sources/mGITCore/GraphLayout.swift</span></div>
+            <div class="dline add"><span class="ln"></span><span class="ln">1</span><span class="sg">+</span><span class="code">public enum GraphLayout {</span></div>
+            <div class="dline add"><span class="ln"></span><span class="ln">2</span><span class="sg">+</span><span class="code">  public static func build(from raw: String)</span></div>
+            <div class="dline add"><span class="ln"></span><span class="ln">3</span><span class="sg">+</span><span class="code">    -&gt; CommitGraph {</span></div>
+            <div class="dline add"><span class="ln"></span><span class="ln">4</span><span class="sg">+</span><span class="code">    // Attribution topologique des pistes</span></div>
+            <div class="dline add"><span class="ln"></span><span class="ln">5</span><span class="sg">+</span><span class="code">  }</span></div>
+            <div class="dline add"><span class="ln"></span><span class="ln">6</span><span class="sg">+</span><span class="code">}</span></div>
+          </div>
+        </aside>
       </div>
     </div>
   </section>

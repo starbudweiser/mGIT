@@ -340,3 +340,121 @@ public struct BridgeResponse: Codable, Sendable {
         self.error = error
     }
 }
+
+public enum GitRefKind: String, Codable, Hashable, Sendable {
+    case head
+    case localBranch
+    case remoteBranch
+    case tag
+}
+
+public struct GitRefBadge: Identifiable, Codable, Hashable, Sendable {
+    public var id: String { "\(kind.rawValue):\(name)" }
+    public var name: String
+    public var kind: GitRefKind
+
+    public init(name: String, kind: GitRefKind) {
+        self.name = name
+        self.kind = kind
+    }
+}
+
+public struct GraphEdge: Identifiable, Codable, Hashable, Sendable {
+    public var id: String { "\(fromRow):\(fromLane)->\(toRow):\(toLane)" }
+    public var fromRow: Int
+    public var fromLane: Int
+    public var toRow: Int
+    public var toLane: Int
+    public var colorIndex: Int
+
+    public init(fromRow: Int, fromLane: Int, toRow: Int, toLane: Int, colorIndex: Int) {
+        self.fromRow = fromRow
+        self.fromLane = fromLane
+        self.toRow = toRow
+        self.toLane = toLane
+        self.colorIndex = colorIndex
+    }
+}
+
+public struct GraphNode: Identifiable, Codable, Hashable, Sendable {
+    public var id: String { sha }
+    public var sha: String
+    public var shortSha: String
+    public var parents: [String]
+    public var subject: String
+    public var authorName: String
+    public var relativeDate: String
+    public var refs: [GitRefBadge]
+    public var row: Int
+    public var lane: Int
+    public var colorIndex: Int
+    public var isHead: Bool
+
+    public init(
+        sha: String,
+        shortSha: String,
+        parents: [String],
+        subject: String,
+        authorName: String,
+        relativeDate: String,
+        refs: [GitRefBadge] = [],
+        row: Int = 0,
+        lane: Int = 0,
+        colorIndex: Int = 0,
+        isHead: Bool = false
+    ) {
+        self.sha = sha
+        self.shortSha = shortSha
+        self.parents = parents
+        self.subject = subject
+        self.authorName = authorName
+        self.relativeDate = relativeDate
+        self.refs = refs
+        self.row = row
+        self.lane = lane
+        self.colorIndex = colorIndex
+        self.isHead = isHead
+    }
+}
+
+public struct CommitGraph: Codable, Hashable, Sendable {
+    public var nodes: [GraphNode]
+    public var edges: [GraphEdge]
+    public var maxLanes: Int
+
+    public init(nodes: [GraphNode] = [], edges: [GraphEdge] = [], maxLanes: Int = 1) {
+        self.nodes = nodes
+        self.edges = edges
+        self.maxLanes = maxLanes
+    }
+}
+
+public struct ReflogEntry: Identifiable, Codable, Hashable, Sendable {
+    public var id: String { "\(selector):\(shortSha)" }
+    public var selector: String
+    public var sha: String
+    public var shortSha: String
+    public var action: String
+    public var relativeDate: String
+
+    public init(selector: String, sha: String, shortSha: String, action: String, relativeDate: String) {
+        self.selector = selector
+        self.sha = sha
+        self.shortSha = shortSha
+        self.action = action
+        self.relativeDate = relativeDate
+    }
+}
+
+public struct TagItem: Identifiable, Codable, Hashable, Sendable {
+    public var id: String { name }
+    public var name: String
+    public var shortSha: String
+    public var subject: String
+
+    public init(name: String, shortSha: String, subject: String) {
+        self.name = name
+        self.shortSha = shortSha
+        self.subject = subject
+    }
+}

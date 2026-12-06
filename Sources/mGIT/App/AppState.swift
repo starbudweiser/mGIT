@@ -5,7 +5,14 @@ import mGITCore
 public enum MainPaneMode: String, CaseIterable {
     case changes
     case history
+    case map
     case pullRequests
+}
+
+public struct GitUpSnapshot: Sendable {
+    public let label: String
+    public let branch: String
+    public let headSha: String
 }
 
 public enum DiffDisplayMode: String, CaseIterable {
@@ -37,6 +44,13 @@ final class AppState: ObservableObject {
     @Published var stashes: [StashItem] = []
     @Published var pullRequests: [PullRequestItem] = []
     @Published var selectedPR: PullRequestItem?
+    @Published var commitGraph: CommitGraph = CommitGraph()
+    @Published var selectedGraphNode: GraphNode?
+    @Published var graphNodeDiff: FileDiff?
+    @Published var reflogEntries: [ReflogEntry] = []
+    @Published var graphSearch: String = ""
+    @Published var undoStack: [GitUpSnapshot] = []
+    @Published var redoStack: [GitUpSnapshot] = []
 
     @Published var paneMode: MainPaneMode = .changes
     @Published var diffMode: DiffDisplayMode = .unified
@@ -214,13 +228,30 @@ final class AppState: ObservableObject {
             async let br = git.branches(in: repo.url)
             async let lg = git.log(limit: 80, in: repo.url)
             async let sh = git.stashList(in: repo.url)
+            async let gr = git.commitGraph(limit: 120, in: repo.url)
+            async let rf = git.reflog(limit: 25, in: repo.url)
 
-            let (newStatus, newBranches, newCommits, newStashes) = try await (st, br, lg, sh)
+            let (newStatus, newBranches, newCommits, newStashes, newGraph) = try await (st, br, lg, sh, gr)
+            let newReflog = (try? await rf) ?? []
             status = newStatus
             branches = newBranches
             commits = newCommits
             stashes = newStashes
+            commitGraph = newGraph
+            reflogEntries = newReflog
             errorBanner = nil
+
+            if let curNode = selectedGraphNode, let match = newGraph.nodes.first(where: { $0.sha == curNode.sha }) {
+                selectedGraphNode = match
+            } else if let firstNode = newGraph.nodes.first {
+                selectedGraphNode = firstNode
+                if paneMode == .map {
+                    await loadGraphNodeDiff(for: firstNode)
+                }
+            } else {
+                selectedGraphNode = nil
+                graphNodeDiff = nil
+            }
 
             if let cur = selectedFile, let updated = newStatus.changes.first(where: { $0.path == cur.path }) {
                 selectedFile = updated
@@ -410,9 +441,135 @@ final class AppState: ObservableObject {
 
     func revertCommit(_ commit: CommitItem) async {
         guard let repo = currentRepo else { return }
-        await runAction {
+        await runGitUpAction(label: "Revert \(commit.shortSha)") {
             try await self.git.revertCommit(sha: commit.sha, in: repo.url)
+        }
+    }
+
+    // MARK: - Actions GitUp (Carte visuelle + Undo/Redo)
+
+    func loadGraphNodeDiff(for node: GraphNode) async {
+        guard let repo = currentRepo else { return }
+        selectedGraphNode = node
+        do {
+            graphNodeDiff = try await git.showCommitDiff(sha: node.sha, in: repo.url)
+        } catch {
+            errorBanner = error.localizedDescription
+        }
+    }
+
+    private func captureSnapshot(label: String) async -> GitUpSnapshot? {
+        guard let repo = currentRepo, let sha = await git.headSha(in: repo.url) else { return nil }
+        return GitUpSnapshot(label: label, branch: status.branch, headSha: sha)
+    }
+
+    private func runGitUpAction(label: String, _ work: @escaping () async throws -> Void) async {
+        let before = await captureSnapshot(label: label)
+        await runAction {
+            try await work()
+            if let before {
+                self.undoStack.append(before)
+                if self.undoStack.count > 30 { self.undoStack.removeFirst() }
+                self.redoStack.removeAll()
+            }
             await self.refreshAll()
+            if let sel = self.selectedGraphNode {
+                await self.loadGraphNodeDiff(for: sel)
+            }
+            self.showToast(label)
+        }
+    }
+
+    func gitUpUndo() async {
+        guard let repo = currentRepo, let snap = undoStack.popLast() else { return }
+        let current = await captureSnapshot(label: snap.label)
+        await runAction {
+            if snap.branch != "HEAD" && snap.branch != self.status.branch {
+                try? await self.git.checkoutBranch(named: snap.branch, in: repo.url)
+            }
+            try await self.git.reset(to: snap.headSha, mode: "soft", in: repo.url)
+            if let current { self.redoStack.append(current) }
+            await self.refreshAll()
+            self.showToast("\(L.t("map.undone")) : \(snap.label)")
+        }
+    }
+
+    func gitUpRedo() async {
+        guard let repo = currentRepo, let snap = redoStack.popLast() else { return }
+        let current = await captureSnapshot(label: snap.label)
+        await runAction {
+            if snap.branch != "HEAD" && snap.branch != self.status.branch {
+                try? await self.git.checkoutBranch(named: snap.branch, in: repo.url)
+            }
+            try await self.git.reset(to: snap.headSha, mode: "soft", in: repo.url)
+            if let current { self.undoStack.append(current) }
+            await self.refreshAll()
+            self.showToast("\(L.t("map.redone")) : \(snap.label)")
+        }
+    }
+
+    func mapCheckout(node: GraphNode) async {
+        guard let repo = currentRepo else { return }
+        let target = node.refs.first(where: { $0.kind == .localBranch })?.name ?? node.sha
+        await runGitUpAction(label: "Checkout \(target)") {
+            try await self.git.checkoutBranch(named: target, in: repo.url)
+        }
+    }
+
+    func mapCherryPick(node: GraphNode) async {
+        guard let repo = currentRepo else { return }
+        await runGitUpAction(label: "Cherry-pick \(node.shortSha)") {
+            try await self.git.cherryPick(sha: node.sha, in: repo.url)
+        }
+    }
+
+    func mapRevert(node: GraphNode) async {
+        guard let repo = currentRepo else { return }
+        await runGitUpAction(label: "Revert \(node.shortSha)") {
+            try await self.git.revertCommit(sha: node.sha, in: repo.url)
+        }
+    }
+
+    func mapRebaseOnto(node: GraphNode) async {
+        guard let repo = currentRepo else { return }
+        await runGitUpAction(label: "Rebase \(node.shortSha)") {
+            try await self.git.rebase(onto: node.sha, in: repo.url)
+        }
+    }
+
+    func mapMerge(node: GraphNode) async {
+        guard let repo = currentRepo else { return }
+        let target = node.refs.first(where: { $0.kind == .localBranch || $0.kind == .remoteBranch })?.name ?? node.sha
+        await runGitUpAction(label: "Merge \(target)") {
+            try await self.git.mergeBranch(named: target, in: repo.url)
+        }
+    }
+
+    func mapReset(to sha: String, mode: String) async {
+        guard let repo = currentRepo else { return }
+        await runGitUpAction(label: "Reset --\(mode) \(String(sha.prefix(7)))") {
+            try await self.git.reset(to: sha, mode: mode, in: repo.url)
+        }
+    }
+
+    func mapCreateBranch(named name: String, at node: GraphNode) async {
+        guard let repo = currentRepo else { return }
+        await runGitUpAction(label: "Branch \(name)") {
+            try await self.git.createBranch(named: name, at: node.sha, checkout: true, in: repo.url)
+        }
+    }
+
+    func mapCreateTag(named name: String, at node: GraphNode) async {
+        guard let repo = currentRepo else { return }
+        await runGitUpAction(label: "Tag \(name)") {
+            try await self.git.createTag(named: name, at: node.sha, in: repo.url)
+        }
+    }
+
+    func mapSquashLast(count: Int, message: String) async {
+        guard let repo = currentRepo else { return }
+        await runGitUpAction(label: "Squash \(count) commits") {
+            try await self.git.squashLast(count: count, message: message, in: repo.url)
         }
     }
 

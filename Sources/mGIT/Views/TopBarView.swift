@@ -117,6 +117,28 @@ struct TopBarView: View {
 
                 HStack(spacing: 6) {
                     CircleIconButton(
+                        systemName: "point.3.connected.trianglepath.dotted",
+                        tooltip: L.t("topbar.map"),
+                        isActive: state.paneMode == .map && state.currentRepo != nil
+                    ) {
+                        guard state.currentRepo != nil else {
+                            state.showRepositoriesSheet = true
+                            return
+                        }
+                        if state.paneMode == .map {
+                            state.paneMode = .changes
+                        } else {
+                            state.paneMode = .map
+                            Task {
+                                await state.refreshAll()
+                                if let first = state.selectedGraphNode ?? state.commitGraph.nodes.first {
+                                    await state.loadGraphNodeDiff(for: first)
+                                }
+                            }
+                        }
+                    }
+
+                    CircleIconButton(
                         title: "PR",
                         tooltip: L.t("topbar.prs"),
                         isActive: state.paneMode == .pullRequests && state.currentRepo != nil

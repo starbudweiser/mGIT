@@ -68,6 +68,36 @@ enum mgitCLIMain {
         case "logs":
             let limit = flagValue("-n") ?? "20"
             request = BridgeRequest(source: "cli", action: "agent_logs", params: ["limit": limit])
+        case "graph", "map":
+            let limit = flagValue("-n") ?? "120"
+            request = BridgeRequest(source: "cli", action: "graph", params: ["repo": repoParam, "limit": limit])
+        case "cherry-pick":
+            guard let sha = rest.first else { return BridgeResponse(ok: false, error: "Usage : mgit cherry-pick <sha>") }
+            request = BridgeRequest(source: "cli", action: "cherry_pick", params: ["repo": repoParam, "sha": sha])
+        case "rebase":
+            guard let target = rest.first else { return BridgeResponse(ok: false, error: "Usage : mgit rebase <cible>") }
+            request = BridgeRequest(source: "cli", action: "rebase", params: ["repo": repoParam, "target": target])
+        case "reset":
+            guard let target = rest.first else { return BridgeResponse(ok: false, error: "Usage : mgit reset <sha> [--soft|--mixed]") }
+            let mode = rest.contains("--mixed") ? "mixed" : "soft"
+            request = BridgeRequest(source: "cli", action: "reset", params: ["repo": repoParam, "target": target, "mode": mode])
+        case "squash":
+            guard let count = rest.first, let msg = flagValue("-m") else { return BridgeResponse(ok: false, error: "Usage : mgit squash <nb> -m \"message\"") }
+            request = BridgeRequest(source: "cli", action: "squash", params: ["repo": repoParam, "count": count, "message": msg])
+        case "tag":
+            let sub = rest.first ?? "list"
+            if sub == "create", rest.count >= 2 {
+                var p = ["repo": repoParam, "name": rest[1]]
+                if rest.count >= 3 { p["sha"] = rest[2] }
+                request = BridgeRequest(source: "cli", action: "create_tag", params: p)
+            } else if sub == "delete", rest.count >= 2 {
+                request = BridgeRequest(source: "cli", action: "delete_tag", params: ["repo": repoParam, "name": rest[1]])
+            } else {
+                request = BridgeRequest(source: "cli", action: "list_tags", params: ["repo": repoParam])
+            }
+        case "reflog":
+            let limit = flagValue("-n") ?? "25"
+            request = BridgeRequest(source: "cli", action: "reflog", params: ["repo": repoParam, "limit": limit])
         case "ui":
             let view = rest.first ?? "changes"
             var params = ["view": view]
@@ -165,7 +195,14 @@ enum mgitCLIMain {
           mgit open <dépôt|chemin>            Sélectionner un dépôt dans mGIT
           mgit add <chemin>                   Ajouter un dépôt local
           mgit clone <url> <destination>      Cloner un dépôt
-          mgit ui <changes|history|prs|show|hide> Piloter la fenêtre [--file <chemin>]
+          mgit ui <changes|history|map|prs|show|hide> Piloter la fenêtre [--file <chemin>]
+          mgit graph [-n 120]                 Graphe topologique façon GitUp (nœuds, pistes, refs)
+          mgit cherry-pick <sha>              Appliquer un commit sur la branche courante
+          mgit rebase <cible>                 Rebaser la branche courante
+          mgit reset <sha> [--soft|--mixed]   Déplacer HEAD vers un commit
+          mgit squash <nb> -m <msg>           Fusionner les N derniers commits
+          mgit tag [list|create|delete]       Gérer les tags
+          mgit reflog [-n 25]                 Journal des déplacements HEAD
           mgit logs [-n 20]                   Afficher le journal des appels agents / CLI
           mgit status [--repo <chemin>]       Statut du dépôt
           mgit diff [fichier] [--staged]      Afficher les différences
@@ -232,6 +269,48 @@ enum StandaloneExecutor {
                 let logs = AppPaths.readAgentLogs(limit: limit)
                 let txt = logs.map { "[\($0.source)] \($0.method) — \($0.summary)" }.joined(separator: "\n")
                 return BridgeResponse(ok: true, message: txt, jsonPayload: encodeJSON(logs))
+            case "graph":
+                guard let url = repoURL() else { throw GitError.invalidRepository("Aucun dépôt") }
+                let graph = try await git.commitGraph(limit: Int(req.params["limit"] ?? "120") ?? 120, in: url)
+                let txt = graph.nodes.map { "\($0.shortSha) [L\($0.lane)] \($0.subject)" }.joined(separator: "\n")
+                response = BridgeResponse(ok: true, message: txt, jsonPayload: encodeJSON(graph))
+            case "cherry_pick":
+                guard let url = repoURL(), let sha = req.params["sha"] else { throw GitError.commandFailed("SHA requis.") }
+                try await git.cherryPick(sha: sha, in: url)
+                response = BridgeResponse(ok: true, message: "Cherry-pick OK : \(sha)")
+            case "rebase":
+                try guardStandaloneDestructive("rebase")
+                guard let url = repoURL(), let target = req.params["target"] else { throw GitError.commandFailed("Cible requise.") }
+                try await git.rebase(onto: target, in: url)
+                response = BridgeResponse(ok: true, message: "Rebase OK : \(target)")
+            case "reset":
+                let mode = req.params["mode"] ?? "soft"
+                if mode != "soft" { try guardStandaloneDestructive("reset --\(mode)") }
+                guard let url = repoURL(), let target = req.params["target"] else { throw GitError.commandFailed("Cible requise.") }
+                try await git.reset(to: target, mode: mode, in: url)
+                response = BridgeResponse(ok: true, message: "Reset --\(mode) OK")
+            case "squash":
+                guard let url = repoURL(), let msg = req.params["message"] else { throw GitError.commandFailed("Message requis.") }
+                let count = Int(req.params["count"] ?? "2") ?? 2
+                try await git.squashLast(count: count, message: msg, in: url)
+                response = BridgeResponse(ok: true, message: "Squash OK")
+            case "list_tags":
+                guard let url = repoURL() else { throw GitError.invalidRepository("Aucun dépôt") }
+                let tags = try await git.listTags(in: url)
+                response = BridgeResponse(ok: true, message: tags.map { "\($0.name)\t\($0.shortSha)" }.joined(separator: "\n"), jsonPayload: encodeJSON(tags))
+            case "create_tag":
+                guard let url = repoURL(), let name = req.params["name"] else { throw GitError.commandFailed("Nom requis.") }
+                try await git.createTag(named: name, at: req.params["sha"], in: url)
+                response = BridgeResponse(ok: true, message: name)
+            case "delete_tag":
+                try guardStandaloneDestructive("delete_tag")
+                guard let url = repoURL(), let name = req.params["name"] else { throw GitError.commandFailed("Nom requis.") }
+                try await git.deleteTag(named: name, in: url)
+                response = BridgeResponse(ok: true, message: name)
+            case "reflog":
+                guard let url = repoURL() else { throw GitError.invalidRepository("Aucun dépôt") }
+                let entries = try await git.reflog(limit: Int(req.params["limit"] ?? "25") ?? 25, in: url)
+                response = BridgeResponse(ok: true, message: entries.map { "\($0.selector) \($0.shortSha) \($0.action)" }.joined(separator: "\n"), jsonPayload: encodeJSON(entries))
             case "list_repos":
                 let repos = store.load()
                 response = BridgeResponse(ok: true, message: repos.map { "\($0.name)\t\($0.path)" }.joined(separator: "\n"), jsonPayload: encodeJSON(repos))
@@ -452,7 +531,7 @@ enum MCPStdioServer {
             tool("mgit_select_repo", "Active un dépôt dans mGIT.", ["repo": repoProp], required: ["repo"]),
             tool("mgit_add_repo", "Ajoute un dépôt local à mGIT.", ["path": ["type": "string"]], required: ["path"]),
             tool("mgit_clone_repo", "Clone un dépôt Git.", ["url": ["type": "string"], "destination": ["type": "string"]], required: ["url", "destination"]),
-            tool("mgit_open_view", "Affiche une vue précise dans la fenêtre mGIT (changes, history, prs) et optionnellement un fichier.", ["view": ["type": "string"], "file": ["type": "string"]]),
+            tool("mgit_open_view", "Affiche une vue précise dans la fenêtre mGIT (changes, history, map, prs, show, hide) et optionnellement un fichier.", ["view": ["type": "string"], "file": ["type": "string"]]),
             tool("mgit_status", "Retourne la branche, le retard/avance et la liste des fichiers modifiés.", ["repo": repoProp]),
             tool("mgit_diff", "Retourne le diff unifié du dépôt ou d'un fichier.", ["repo": repoProp, "file": ["type": "string"], "staged": ["type": "boolean"]]),
             tool("mgit_log", "Retourne l'historique des derniers commits.", ["repo": repoProp, "limit": ["type": "integer"]]),
@@ -475,7 +554,16 @@ enum MCPStdioServer {
             tool("mgit_push", "Pousse les commits vers origin (protégé par confirmation).", ["repo": repoProp]),
             tool("mgit_list_prs", "Liste les Pull Requests GitHub ouvertes (via gh).", ["repo": repoProp]),
             tool("mgit_create_pr", "Crée une Pull Request GitHub (via gh).", ["repo": repoProp, "title": ["type": "string"], "body": ["type": "string"], "base": ["type": "string"]], required: ["title"]),
-            tool("mgit_agent_logs", "Retourne les derniers appels MCP/CLI enregistrés dans agent_calls.jsonl.", ["limit": ["type": "integer"]])
+            tool("mgit_agent_logs", "Retourne les derniers appels MCP/CLI enregistrés dans agent_calls.jsonl.", ["limit": ["type": "integer"]]),
+            tool("mgit_graph", "Retourne le graphe topologique complet des commits (façon GitUp : nœuds, pistes, arêtes, badges).", ["repo": repoProp, "limit": ["type": "integer"]]),
+            tool("mgit_cherry_pick", "Applique un commit précis sur la branche courante.", ["repo": repoProp, "sha": ["type": "string"]], required: ["sha"]),
+            tool("mgit_rebase", "Rebase la branche courante sur une cible (protégé par confirmation).", ["repo": repoProp, "target": ["type": "string"]], required: ["target"]),
+            tool("mgit_reset", "Déplace HEAD vers un commit (mode: soft ou mixed ; mixed protégé par confirmation).", ["repo": repoProp, "target": ["type": "string"], "mode": ["type": "string"]], required: ["target"]),
+            tool("mgit_squash", "Fusionne les N derniers commits en un seul commit.", ["repo": repoProp, "count": ["type": "integer"], "message": ["type": "string"]], required: ["message"]),
+            tool("mgit_list_tags", "Liste les tags du dépôt.", ["repo": repoProp]),
+            tool("mgit_create_tag", "Crée un tag sur HEAD ou sur un commit précis.", ["repo": repoProp, "name": ["type": "string"], "sha": ["type": "string"]], required: ["name"]),
+            tool("mgit_delete_tag", "Supprime un tag local (protégé par confirmation).", ["repo": repoProp, "name": ["type": "string"]], required: ["name"]),
+            tool("mgit_reflog", "Retourne le reflog Git (historique des déplacements HEAD).", ["repo": repoProp, "limit": ["type": "integer"]])
         ]
     }
 }

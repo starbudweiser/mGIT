@@ -37,6 +37,8 @@ struct MainWindowView: View {
 
                 if state.currentRepo == nil {
                     EmptyWelcomeView(state: state)
+                } else if state.paneMode == .map {
+                    GraphMapView(state: state)
                 } else {
                     HStack(spacing: 8) {
                         SidebarView(state: state)
@@ -48,6 +50,8 @@ struct MainWindowView: View {
                             HistoryDetailView(state: state)
                         case .pullRequests:
                             PullRequestDetailView(state: state)
+                        case .map:
+                            GraphMapView(state: state)
                         }
                     }
                 }
