@@ -1,0 +1,345 @@
+import Foundation
+
+public final class GitService: Sendable {
+    public static let shared = GitService()
+    private let runner: GitRunner
+
+    public init(runner: GitRunner = .shared) {
+        self.runner = runner
+    }
+
+    public func isGitRepository(at url: URL) async -> Bool {
+        guard let res = try? await runner.runGit(["rev-parse", "--is-inside-work-tree"], in: url) else {
+            return false
+        }
+        return res.exitCode == 0 && res.stdout.trimmingCharacters(in: .whitespacesAndNewlines) == "true"
+    }
+
+    public func status(in repoURL: URL) async throws -> RepoStatus {
+        let statusRes = try await runner.runGit(["status", "--porcelain=v2", "--branch", "-uall"], in: repoURL)
+        guard statusRes.exitCode == 0 else {
+            throw GitError.commandFailed(statusRes.stderr)
+        }
+        async let unstagedStat = runner.runGit(["diff", "--numstat"], in: repoURL)
+        async let stagedStat = runner.runGit(["diff", "--cached", "--numstat"], in: repoURL)
+        var mergedStats: [String: (Int, Int)] = [:]
+        if let u = try? await unstagedStat, u.exitCode == 0 {
+            mergedStats = StatusParser.parseNumstat(u.stdout)
+        }
+        if let s = try? await stagedStat, s.exitCode == 0 {
+            for (k, v) in StatusParser.parseNumstat(s.stdout) {
+                let cur = mergedStats[k] ?? (0, 0)
+                mergedStats[k] = (cur.0 + v.0, cur.1 + v.1)
+            }
+        }
+        return StatusParser.parse(statusRes.stdout, numstats: mergedStats)
+    }
+
+    public func diff(for file: FileChange, in repoURL: URL, stagedOnly: Bool = false) async throws -> FileDiff {
+        if file.kind == .untracked && !stagedOnly {
+            let fileURL = repoURL.appendingPathComponent(file.path)
+            if let data = try? Data(contentsOf: fileURL) {
+                if data.prefix(4096).contains(0) {
+                    return FileDiff(path: file.path, isBinary: true)
+                }
+                let text = String(decoding: data, as: UTF8.self)
+                return DiffParser.untrackedFileDiff(path: file.path, content: text)
+            }
+            return FileDiff(path: file.path)
+        }
+
+        var args = ["diff", "--no-color", "-U3"]
+        if stagedOnly || (file.isStaged && !file.hasUnstagedChanges) {
+            args.append("--cached")
+        }
+        args.append("--")
+        args.append(file.path)
+
+        let res = try await runner.runGit(args, in: repoURL)
+        if res.exitCode != 0 {
+            throw GitError.commandFailed(res.stderr)
+        }
+        return DiffParser.parse(path: file.path, rawDiff: res.stdout)
+    }
+
+    public func rawDiff(in repoURL: URL, filePath: String? = nil, staged: Bool = false) async throws -> String {
+        var args = ["diff", "--no-color"]
+        if staged { args.append("--cached") }
+        if let filePath {
+            args.append("--")
+            args.append(filePath)
+        }
+        let res = try await runner.runGit(args, in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+        return res.stdout
+    }
+
+    public func stage(paths: [String], in repoURL: URL) async throws {
+        let args = paths.isEmpty ? ["add", "-A"] : ["add", "--"] + paths
+        let res = try await runner.runGit(args, in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+    }
+
+    public func unstage(paths: [String], in repoURL: URL) async throws {
+        let args = paths.isEmpty ? ["reset", "HEAD"] : ["reset", "HEAD", "--"] + paths
+        let res = try await runner.runGit(args, in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+    }
+
+    public func stageHunk(diff: FileDiff, hunk: DiffHunk, in repoURL: URL) async throws {
+        let patch = DiffParser.patch(for: diff, hunk: hunk)
+        let res = try await runner.runGit(["apply", "--cached", "--whitespace=nowarn", "-"], in: repoURL, stdin: patch)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+    }
+
+    public func discardHunk(diff: FileDiff, hunk: DiffHunk, in repoURL: URL) async throws {
+        let patch = DiffParser.patch(for: diff, hunk: hunk)
+        let res = try await runner.runGit(["apply", "-R", "--whitespace=nowarn", "-"], in: repoURL, stdin: patch)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+    }
+
+    public func discard(files: [FileChange], in repoURL: URL) async throws {
+        let tracked = files.filter { $0.kind != .untracked }.map(\.path)
+        let untracked = files.filter { $0.kind == .untracked }.map(\.path)
+
+        if !tracked.isEmpty {
+            let res = try await runner.runGit(["checkout", "--"] + tracked, in: repoURL)
+            guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+        }
+        for path in untracked {
+            let target = repoURL.appendingPathComponent(path)
+            try? FileManager.default.removeItem(at: target)
+        }
+    }
+
+    public func commit(summary: String, description: String = "", amend: Bool = false, in repoURL: URL) async throws {
+        let trimmedSummary = summary.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedSummary.isEmpty else {
+            throw GitError.commandFailed("Le résumé du commit ne peut pas être vide.")
+        }
+        var args = ["commit"]
+        if amend { args.append("--amend") }
+        args.append(contentsOf: ["-m", trimmedSummary])
+        let trimmedDesc = description.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedDesc.isEmpty {
+            args.append(contentsOf: ["-m", trimmedDesc])
+        }
+        let res = try await runner.runGit(args, in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr.isEmpty ? res.stdout : res.stderr) }
+    }
+
+    public func undoLastCommit(in repoURL: URL) async throws {
+        let res = try await runner.runGit(["reset", "--soft", "HEAD~1"], in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+    }
+
+    public func log(limit: Int = 50, in repoURL: URL) async throws -> [CommitItem] {
+        let sep = "\u{1F}"
+        let rec = "\u{1E}"
+        let format = ["%H", "%h", "%s", "%b", "%an", "%ae", "%cr", "%aI"].joined(separator: sep) + rec
+        let res = try await runner.runGit(["log", "-n", "\(limit)", "--pretty=format:\(format)"], in: repoURL)
+        if res.exitCode != 0 {
+            if res.stderr.contains("does not have any commits") { return [] }
+            throw GitError.commandFailed(res.stderr)
+        }
+
+        var commits: [CommitItem] = []
+        for rawRecord in res.stdout.split(separator: Character(rec)) {
+            let fields = rawRecord.split(separator: Character(sep), omittingEmptySubsequences: false).map {
+                String($0).trimmingCharacters(in: .newlines)
+            }
+            guard fields.count >= 8 else { continue }
+            commits.append(CommitItem(
+                sha: fields[0],
+                shortSha: fields[1],
+                subject: fields[2],
+                body: fields[3],
+                authorName: fields[4],
+                authorEmail: fields[5],
+                relativeDate: fields[6],
+                isoDate: fields[7]
+            ))
+        }
+        return commits
+    }
+
+    public func showCommitDiff(sha: String, in repoURL: URL) async throws -> FileDiff {
+        let res = try await runner.runGit(["show", "--no-color", "--format=", sha], in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+        return DiffParser.parse(path: sha, rawDiff: res.stdout)
+    }
+
+    public func revertCommit(sha: String, in repoURL: URL) async throws {
+        let res = try await runner.runGit(["revert", "--no-edit", sha], in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+    }
+
+    public func branches(in repoURL: URL) async throws -> [BranchItem] {
+        let format = "%(HEAD)|%(refname:short)|%(upstream:short)|%(committerdate:relative)"
+        let res = try await runner.runGit(["for-each-ref", "--sort=-committerdate", "--format=\(format)", "refs/heads"], in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+        return res.stdout.split(whereSeparator: \.isNewline).compactMap { line in
+            let parts = line.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+            guard parts.count >= 4 else { return nil }
+            return BranchItem(
+                name: parts[1],
+                isCurrent: parts[0] == "*",
+                isRemote: false,
+                upstream: parts[2].isEmpty ? nil : parts[2],
+                lastCommitDate: parts[3]
+            )
+        }
+    }
+
+    public func createBranch(named name: String, checkout: Bool = true, in repoURL: URL) async throws {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { throw GitError.commandFailed("Nom de branche vide.") }
+        let args = checkout ? ["checkout", "-b", clean] : ["branch", clean]
+        let res = try await runner.runGit(args, in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+    }
+
+    public func checkoutBranch(named name: String, in repoURL: URL) async throws {
+        let res = try await runner.runGit(["checkout", name], in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+    }
+
+    public func mergeBranch(named name: String, in repoURL: URL) async throws {
+        let res = try await runner.runGit(["merge", name], in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr.isEmpty ? res.stdout : res.stderr) }
+    }
+
+    public func deleteBranch(named name: String, force: Bool = false, in repoURL: URL) async throws {
+        let res = try await runner.runGit(["branch", force ? "-D" : "-d", name], in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+    }
+
+    public func stashList(in repoURL: URL) async throws -> [StashItem] {
+        let res = try await runner.runGit(["stash", "list", "--pretty=format:%gd|%gs|%cr"], in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+        return res.stdout.split(whereSeparator: \.isNewline).compactMap { line in
+            let parts = line.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+            guard parts.count >= 3 else { return nil }
+            return StashItem(ref: parts[0], message: parts[1], relativeDate: parts[2])
+        }
+    }
+
+    public func stashPush(message: String? = nil, in repoURL: URL) async throws {
+        var args = ["stash", "push", "-u"]
+        if let message, !message.isEmpty {
+            args.append(contentsOf: ["-m", message])
+        }
+        let res = try await runner.runGit(args, in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr.isEmpty ? res.stdout : res.stderr) }
+    }
+
+    public func stashPop(in repoURL: URL) async throws {
+        let res = try await runner.runGit(["stash", "pop"], in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr.isEmpty ? res.stdout : res.stderr) }
+    }
+
+    public func fetch(in repoURL: URL) async throws {
+        let res = try await runner.runGit(["fetch", "--prune"], in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+    }
+
+    public func pull(in repoURL: URL) async throws {
+        let res = try await runner.runGit(["pull", "--ff-only"], in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr.isEmpty ? res.stdout : res.stderr) }
+    }
+
+    public func push(in repoURL: URL, setUpstreamBranch: String? = nil) async throws {
+        let args: [String]
+        if let branch = setUpstreamBranch {
+            args = ["push", "-u", "origin", branch]
+        } else {
+            args = ["push"]
+        }
+        let res = try await runner.runGit(args, in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+    }
+
+    public func clone(url: String, into destination: URL) async throws {
+        let res = try await runner.runGit(["clone", url, destination.path], in: destination.deletingLastPathComponent())
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+    }
+
+    public func initRepository(at destination: URL) async throws {
+        try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+        let res = try await runner.runGit(["init", "-b", "main"], in: destination)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+    }
+
+    public func globalGitUser() async -> (name: String, email: String) {
+        let name = (try? await runner.runGit(["config", "--global", "user.name"], in: nil))?.stdout.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let email = (try? await runner.runGit(["config", "--global", "user.email"], in: nil))?.stdout.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return (name, email)
+    }
+
+    public func ghAccountStatus() async -> String {
+        guard let res = try? await runner.runGH(["auth", "status"], in: nil) else {
+            return "gh non installé"
+        }
+        let combined = res.stdout + "\n" + res.stderr
+        if res.exitCode == 0 {
+            for line in combined.split(whereSeparator: \.isNewline) {
+                if line.contains("Logged in to") {
+                    return String(line).trimmingCharacters(in: .whitespaces)
+                }
+            }
+            return "Connecté"
+        }
+        return "Non connecté"
+    }
+
+    public func listPullRequests(in repoURL: URL) async throws -> [PullRequestItem] {
+        let res = try await runner.runGH(
+            ["pr", "list", "--state", "open", "--json", "number,title,body,state,author,headRefName,baseRefName,url,statusCheckRollup"],
+            in: repoURL
+        )
+        guard res.exitCode == 0 else {
+            throw GitError.commandFailed(res.stderr)
+        }
+        guard let data = res.stdout.data(using: .utf8),
+              let rawArray = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
+            return []
+        }
+        return rawArray.compactMap { item in
+            guard let number = item["number"] as? Int,
+                  let title = item["title"] as? String else { return nil }
+            let authorObj = item["author"] as? [String: Any]
+            let author = authorObj?["login"] as? String ?? ""
+            let checks = item["statusCheckRollup"] as? [[String: Any]] ?? []
+            let checksState: String
+            if checks.isEmpty {
+                checksState = "NONE"
+            } else if checks.contains(where: { ($0["conclusion"] as? String) == "FAILURE" }) {
+                checksState = "FAILURE"
+            } else if checks.allSatisfy({ ($0["conclusion"] as? String) == "SUCCESS" }) {
+                checksState = "SUCCESS"
+            } else {
+                checksState = "PENDING"
+            }
+            return PullRequestItem(
+                number: number,
+                title: title,
+                body: item["body"] as? String ?? "",
+                state: item["state"] as? String ?? "OPEN",
+                author: author,
+                headRefName: item["headRefName"] as? String ?? "",
+                baseRefName: item["baseRefName"] as? String ?? "main",
+                url: item["url"] as? String ?? "",
+                checksState: checksState
+            )
+        }
+    }
+
+    public func createPullRequest(title: String, body: String, base: String, in repoURL: URL) async throws -> String {
+        let res = try await runner.runGH(
+            ["pr", "create", "--title", title, "--body", body, "--base", base],
+            in: repoURL
+        )
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+        return res.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}

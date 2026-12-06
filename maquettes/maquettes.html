@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>mGIT — Maquettes comparatives (Socle, Flat Mat, Flat Round)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--rr:16}
+body{
+  font:13px/1.45 -apple-system,"SF Pro Text",system-ui,sans-serif;
+  background:#0b0b0d;color:#f5f5f7;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- Barre de contrôle de la page de maquettes ---------- */
+.page-top{padding:18px 28px 6px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.page-top h1{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.page-top h1 .m-brand{color:#e8a872}
+.page-top .page-sub{color:#98989f;font-size:13px}
+
+.tabs{display:flex;gap:6px;padding:10px 28px;flex-wrap:wrap}
+.tabs button{
+  background:#232327;color:#f5f5f7;border:1px solid #303035;
+  padding:7px 16px;border-radius:999px;font:inherit;font-weight:500;cursor:pointer;
+  transition:background .12s,color .12s;
+}
+.tabs button:hover{background:#2c2c31}
+.tabs button.on{background:#e8a872;border-color:#e8a872;color:#131316;font-weight:600}
+
+.tools{display:flex;align-items:center;gap:14px;padding:4px 28px 10px;color:#98989f;flex-wrap:wrap}
+.tools input[type=range]{width:200px;accent-color:#e8a872}
+.tools .seg{display:inline-flex;background:#232327;border:1px solid #303035;border-radius:999px;padding:2px}
+.tools .seg button{
+  border:0;background:none;color:#98989f;font:inherit;font-size:12px;
+  padding:4px 13px;border-radius:999px;cursor:pointer;font-weight:500;
+}
+.tools .seg button.on{background:#35353a;color:#f5f5f7}
+.tools output{color:#f5f5f7;font-weight:600;min-width:26px;font-variant-numeric:tabular-nums}
+.legend{color:#98989f;padding:0 28px 14px;max-width:1180px;font-size:12.5px}
+
+.stage{padding:0 28px 44px;overflow-x:auto}
+
+/* ---------- Variables communes par design & thème (palette pastel, accent orange sable) ---------- */
+/* 1. Flat Round (sombre par défaut + clair sable) */
+.win[data-d="round"][data-th="sombre"]{
+  --bg:#131316;--sunken:#0c0c0e;--card:#1c1c1f;--panel:#232327;--float:#2c2c31;
+  --ctl:rgba(255,255,255,.08);--ctl-h:rgba(255,255,255,.13);--sel:rgba(255,255,255,.14);
+  --sep:rgba(255,255,255,.09);--t:#f5f5f7;--t2:#98989f;--t3:rgba(235,235,245,.42);
+  --acc:#e8a872;--onacc:#131316;--acctext:#f0bb8c;
+  --ok:#86e3a8;--ok-bg:rgba(134,227,168,.15);--ok-line:rgba(134,227,168,.10);
+  --warn:#f5cc84;--warn-bg:rgba(245,204,132,.16);
+  --err:#f49797;--err-bg:rgba(244,151,151,.15);--err-line:rgba(244,151,151,.11);
+  --indigo:#dfb088;--m:#e8a872;
+  --rw:calc(var(--rr) * 1px + 4px);--rp:calc(var(--rr) * 1px);
+  --rc:calc(var(--rr) * .56px);--rfield:calc(var(--rr) * .6px);--rpill:999px;
+  --gap:8px;--bdw:.5px;--sh:0 24px 60px rgba(0,0,0,.45);
+}
+.win[data-d="round"][data-th="clair"]{
+  --bg:#ece3d0;--sunken:#e6dcc4;--card:#f7f1e3;--panel:#f7f1e3;--float:#fbf7ec;
+  --ctl:#e1d6bd;--ctl-h:#d8cbae;--sel:#dbcdae;
+  --sep:#d6c9ab;--t:#2b2619;--t2:#5c533d;--t3:rgba(43,38,25,.48);
+  --acc:#d6935c;--onacc:#1c180e;--acctext:#945420;
+  --ok:#559670;--ok-bg:rgba(85,150,112,.16);--ok-line:rgba(85,150,112,.11);
+  --warn:#a87936;--warn-bg:rgba(199,149,76,.18);
+  --err:#c46a6a;--err-bg:rgba(196,106,106,.16);--err-line:rgba(196,106,106,.11);
+  --indigo:#d6935c;--m:#b8682e;
+  --rw:calc(var(--rr) * 1px + 4px);--rp:calc(var(--rr) * 1px);
+  --rc:calc(var(--rr) * .56px);--rfield:calc(var(--rr) * .6px);--rpill:999px;
+  --gap:8px;--bdw:.5px;--sh:0 24px 60px rgba(43,38,25,.24);
+}
+
+/* 2. Flat Mat (sombre + clair sable, mesures SOCiALS) */
+.win[data-d="mat"][data-th="sombre"]{
+  --bg:#131316;--sunken:#0c0c0e;--card:#1c1c1f;--panel:#232327;--float:#2c2c31;
+  --ctl:rgba(255,255,255,.08);--ctl-h:rgba(255,255,255,.13);--sel:rgba(255,255,255,.15);
+  --sep:rgba(255,255,255,.09);--t:#f5f5f7;--t2:rgba(235,235,245,.62);--t3:rgba(235,235,245,.36);
+  --acc:#e8a872;--onacc:#131316;--acctext:#f0bb8c;
+  --ok:#86e3a8;--ok-bg:rgba(134,227,168,.15);--ok-line:rgba(134,227,168,.10);
+  --warn:#f5cc84;--warn-bg:rgba(245,204,132,.16);
+  --err:#f49797;--err-bg:rgba(244,151,151,.15);--err-line:rgba(244,151,151,.11);
+  --indigo:#e8a872;--m:#e8a872;
+  --rw:14px;--rp:12px;--rc:8px;--rfield:9px;--rpill:999px;
+  --gap:8px;--bdw:.5px;--sh:0 24px 60px rgba(0,0,0,.45);
+}
+.win[data-d="mat"][data-th="clair"]{
+  --bg:#ece3d0;--sunken:#e6dcc4;--card:#f7f1e3;--panel:#f7f1e3;--float:#fbf7ec;
+  --ctl:#e1d6bd;--ctl-h:#d8cbae;--sel:#dbcdae;
+  --sep:#d6c9ab;--t:#2b2619;--t2:#5c533d;--t3:rgba(43,38,25,.44);
+  --acc:#d6935c;--onacc:#1c180e;--acctext:#945420;
+  --ok:#559670;--ok-bg:rgba(85,150,112,.16);--ok-line:rgba(85,150,112,.11);
+  --warn:#a87936;--warn-bg:rgba(199,149,76,.18);
+  --err:#c46a6a;--err-bg:rgba(196,106,106,.16);--err-line:rgba(196,106,106,.11);
+  --indigo:#d6935c;--m:#b8682e;
+  --rw:14px;--rp:12px;--rc:8px;--rfield:9px;--rpill:999px;
+  --gap:8px;--bdw:.5px;--sh:0 24px 60px rgba(43,38,25,.22);
+}
+
+/* 3. Socle standard (sombre + clair sable, plat, dense, champs angles droits) */
+.win[data-d="socle"][data-th="sombre"]{
+  --bg:#131316;--sunken:#0c0c0e;--card:#1c1c1f;--panel:#232327;--float:#2c2c31;
+  --ctl:#2c2c31;--ctl-h:#38383e;--sel:#35353a;
+  --sep:#303035;--t:#f5f5f7;--t2:#98989f;--t3:#8a8a92;
+  --acc:#e8a872;--onacc:#131316;--acctext:#f0bb8c;
+  --ok:#86e3a8;--ok-bg:rgba(134,227,168,.15);--ok-line:rgba(134,227,168,.10);
+  --warn:#f5cc84;--warn-bg:rgba(245,204,132,.16);
+  --err:#f49797;--err-bg:rgba(244,151,151,.15);--err-line:rgba(244,151,151,.11);
+  --indigo:#e8a872;--m:#e8a872;
+  --rw:8px;--rp:0px;--rc:4px;--rfield:0px;--rpill:4px;
+  --gap:0px;--bdw:1px;--sh:0 20px 50px rgba(0,0,0,.5);
+}
+.win[data-d="socle"][data-th="clair"]{
+  --bg:#ece3d0;--sunken:#e6dcc4;--card:#f7f1e3;--panel:#f7f1e3;--float:#e1d6bd;
+  --ctl:#e1d6bd;--ctl-h:#d8cbae;--sel:#dbcdae;
+  --sep:#d6c9ab;--t:#2b2619;--t2:#5c533d;--t3:#5f553e;
+  --acc:#d6935c;--onacc:#1c180e;--acctext:#945420;
+  --ok:#559670;--ok-bg:rgba(85,150,112,.16);--ok-line:rgba(85,150,112,.11);
+  --warn:#a87936;--warn-bg:rgba(199,149,76,.18);
+  --err:#c46a6a;--err-bg:rgba(196,106,106,.16);--err-line:rgba(196,106,106,.11);
+  --indigo:#d6935c;--m:#b8682e;
+  --rw:8px;--rp:0px;--rc:4px;--rfield:0px;--rpill:4px;
+  --gap:0px;--bdw:1px;--sh:0 20px 50px rgba(43,38,25,.22);
+}
+
+/* ---------- Fenêtre mGIT ---------- */
+.win{
+  width:1180px;height:740px;
+  background:var(--bg);color:var(--t);
+  border-radius:var(--rw);box-shadow:var(--sh);
+  display:flex;flex-direction:column;overflow:hidden;
+  padding:var(--gap);gap:var(--gap);
+  border:var(--bdw) solid var(--sep);
+}
+
+/* Barre du haut : alignée sur la grille 2 colonnes (320px | 1fr) */
+.topbar{
+  height:48px;flex:none;
+  display:grid;grid-template-columns:320px 1fr;gap:var(--gap);
+  align-items:center;
+}
+.topbar-left{
+  display:flex;align-items:center;gap:10px;
+  padding:0 12px;height:100%;
+}
+.topbar-right{
+  display:flex;align-items:center;gap:10px;
+  padding:0;height:100%;
+}
+.win[data-d="socle"] .topbar{
+  background:var(--panel);
+  border-bottom:1px solid var(--sep);
+  height:50px;
+}
+.win[data-d="socle"] .topbar-left{
+  padding:0 14px;
+  border-right:1px solid var(--sep);
+}
+.win[data-d="socle"] .topbar-right{
+  padding:0 14px;
+}
+
+.lights{display:flex;gap:7px;align-items:center;margin-right:4px}
+.lights i{width:12px;height:12px;border-radius:50%;display:block}
+.lights i:nth-child(1){background:#ff5f57}
+.lights i:nth-child(2){background:#febc2e}
+.lights i:nth-child(3){background:#28c840}
+
+.brand{font-weight:700;font-size:15px;letter-spacing:.01em;margin-right:6px;white-space:nowrap}
+.brand .m{color:var(--m)}
+
+/* Capsules / sélecteurs de barre d'outils */
+.pill-btn{
+  display:inline-flex;align-items:center;gap:8px;
+  height:36px;padding:0 12px;
+  background:var(--panel);color:var(--t);
+  border:var(--bdw) solid var(--sep);border-radius:var(--rpill);
+  cursor:pointer;transition:background .12s;
+}
+.pill-btn:hover{background:var(--ctl-h)}
+.win[data-d="socle"] .pill-btn{
+  background:var(--ctl);border:none;border-radius:var(--rc);height:34px;
+}
+.win[data-d="mat"] .pill-btn{
+  border-radius:999px;
+}
+.pill-meta{display:flex;flex-direction:column;line-height:1.18;text-align:left}
+.pill-label{font-size:10.5px;color:var(--t2);font-weight:500}
+.pill-val{font-size:12.5px;font-weight:600;color:var(--t);display:flex;align-items:center;gap:5px}
+.chev{font-size:10px;color:var(--t2);margin-left:2px}
+
+.repo-ico{
+  width:22px;height:22px;border-radius:6px;
+  display:grid;place-items:center;font-weight:700;font-size:11px;color:var(--onacc);
+  background:var(--indigo);flex:none;
+}
+.win[data-d="socle"] .repo-ico{border-radius:4px;background:var(--acc)}
+
+.sync-btn{
+  margin-left:auto;
+  display:inline-flex;align-items:center;gap:8px;
+  height:36px;padding:0 14px;
+  background:var(--acc);color:var(--onacc);
+  border:none;border-radius:var(--rpill);
+  font-weight:600;font-size:12.5px;cursor:pointer;
+}
+.win[data-d="socle"] .sync-btn{border-radius:var(--rc);height:34px}
+.sync-sub{font-size:11px;opacity:.85;font-weight:500}
+
+.icon-group{display:flex;gap:6px;align-items:center}
+.ico-btn{
+  width:34px;height:34px;border-radius:var(--rpill);
+  background:var(--panel);border:var(--bdw) solid var(--sep);color:var(--t2);
+  display:grid;place-items:center;cursor:pointer;font-size:14px;
+  transition:background .12s,color .12s;
+}
+.ico-btn:hover{background:var(--ctl-h);color:var(--t)}
+.win[data-d="socle"] .ico-btn{background:var(--ctl);border:none;border-radius:var(--rc);width:32px;height:32px}
+
+/* Corps principal : 2 colonnes */
+.body-grid{
+  flex:1;min-height:0;
+  display:grid;grid-template-columns:320px 1fr;gap:var(--gap);
+}
+
+/* Panneau gauche */
+.sidebar{
+  background:var(--panel);
+  border-radius:var(--rp);
+  border:var(--bdw) solid var(--sep);
+  display:flex;flex-direction:column;min-height:0;overflow:hidden;
+}
+.win[data-d="socle"] .sidebar{
+  border:none;border-right:1px solid var(--sep);
+}
+
+.side-tabs{
+  display:grid;grid-template-columns:1fr 1fr;gap:4px;
+  padding:10px 10px 8px;
+}
+.win[data-d="socle"] .side-tabs{
+  background:var(--sunken);padding:6px 10px;border-bottom:1px solid var(--sep);
+}
+.side-tab{
+  height:30px;border:none;border-radius:var(--rpill);
+  background:transparent;color:var(--t2);font:inherit;font-size:12.5px;font-weight:600;
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+}
+.side-tab.on{background:var(--sel);color:var(--t)}
+.win[data-d="socle"] .side-tab{border-radius:var(--rc)}
+.win[data-d="socle"] .side-tab.on{background:var(--acc);color:var(--onacc)}
+.count-badge{
+  font-size:11px;font-weight:600;padding:1px 6px;border-radius:999px;
+  background:var(--ctl);color:var(--t);font-variant-numeric:tabular-nums;
+}
+.win[data-d="socle"] .side-tab.on .count-badge{background:rgba(0,0,0,.16);color:var(--onacc)}
+
+.filter-bar{
+  padding:4px 10px 8px;display:flex;align-items:center;gap:8px;
+}
+.filter-input{
+  flex:1;height:30px;padding:0 10px;
+  background:var(--ctl);color:var(--t);
+  border:none;border-radius:var(--rpill);font:inherit;font-size:12px;
+  display:flex;align-items:center;gap:6px;color:var(--t2);
+}
+.win[data-d="socle"] .filter-input{
+  background:var(--sunken);border-radius:0;height:32px;
+}
+
+.select-all{
+  padding:6px 12px;display:flex;align-items:center;gap:8px;
+  font-size:11.5px;color:var(--t2);font-weight:600;
+  border-top:var(--bdw) solid var(--sep);border-bottom:var(--bdw) solid var(--sep);
+}
+.chk{
+  width:15px;height:15px;border-radius:4px;flex:none;
+  display:grid;place-items:center;font-size:10px;font-weight:700;
+  border:1.5px solid var(--t3);color:transparent;
+}
+.chk.on{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.win[data-d="socle"] .chk{border-radius:2px}
+
+.file-list{
+  flex:1;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:2px;
+}
+.win[data-d="socle"] .file-list{padding:4px}
+
+.file-row{
+  display:flex;align-items:center;gap:8px;
+  height:34px;padding:0 8px;border-radius:var(--rc);
+  cursor:pointer;transition:background .12s;
+}
+.file-row:hover{background:var(--ctl)}
+.file-row.selected{background:var(--sel)}
+.file-name{
+  flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-size:12.5px;font-weight:500;color:var(--t);
+}
+.file-dir{color:var(--t2);font-weight:400}
+.file-stat{font-size:11px;color:var(--t2);white-space:nowrap}
+.st-badge{
+  width:18px;height:18px;border-radius:5px;flex:none;
+  display:grid;place-items:center;font-size:10.5px;font-weight:700;
+}
+.st-m{background:var(--warn-bg);color:var(--warn)}
+.st-a{background:var(--ok-bg);color:var(--ok)}
+.st-d{background:var(--err-bg);color:var(--err)}
+.win[data-d="socle"] .st-badge{border-radius:3px}
+
+/* Zone historique (alternée par onglet) */
+.history-list{display:none;flex:1;overflow-y:auto;padding:6px;flex-direction:column;gap:4px}
+.history-list.on{display:flex}
+.file-pane{display:flex;flex-direction:column;flex:1;min-height:0}
+.file-pane.off{display:none}
+.commit-row{
+  padding:8px 10px;border-radius:var(--rc);cursor:pointer;
+  display:flex;flex-direction:column;gap:3px;
+}
+.commit-row:hover{background:var(--ctl)}
+.commit-row.selected{background:var(--sel)}
+.commit-msg{font-size:12.5px;font-weight:600;color:var(--t);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.commit-meta{font-size:11px;color:var(--t2);display:flex;justify-content:space-between;gap:8px}
+
+/* Zone de commit en bas de la barre latérale */
+.commit-box{
+  padding:10px;border-top:var(--bdw) solid var(--sep);
+  display:flex;flex-direction:column;gap:8px;
+}
+.field-title,.field-desc{
+  width:100%;background:var(--sunken);color:var(--t);
+  border:var(--bdw) solid var(--sep);border-radius:var(--rfield);
+  padding:8px 10px;font:inherit;font-size:12.5px;
+}
+.field-desc{min-height:54px;color:var(--t2);font-size:12px;line-height:1.4}
+.win[data-d="socle"] .field-title,
+.win[data-d="socle"] .field-desc{
+  border:none;border-radius:0;padding:9px 12px;
+}
+.win[data-d="round"] .field-title,
+.win[data-d="round"] .field-desc,
+.win[data-d="mat"] .field-title,
+.win[data-d="mat"] .field-desc{
+  background:var(--ctl);border:none;
+}
+
+.commit-btn{
+  width:100%;height:36px;border:none;border-radius:var(--rc);
+  background:var(--acc);color:var(--onacc);
+  font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+}
+.win[data-d="socle"] .commit-btn{
+  text-transform:uppercase;letter-spacing:.04em;font-size:12px;
+}
+.commit-foot{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:11.5px;color:var(--t2);padding:0 2px;
+}
+.commit-foot a{color:var(--acctext);text-decoration:none;cursor:pointer}
+.commit-foot a:hover{text-decoration:underline}
+
+/* ---------- Zone principale (Diff) ---------- */
+.main-card{
+  background:var(--card);
+  border-radius:var(--rp);
+  border:var(--bdw) solid var(--sep);
+  display:flex;flex-direction:column;min-height:0;overflow:hidden;
+}
+.win[data-d="socle"] .main-card{border:none}
+
+.diff-header{
+  padding:10px 14px;border-bottom:var(--bdw) solid var(--sep);
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.diff-path{font-size:13px;font-weight:600;color:var(--t)}
+.diff-counts{display:inline-flex;gap:6px;font-size:11.5px;font-weight:600}
+.cnt-add{color:var(--ok);background:var(--ok-bg);padding:2px 7px;border-radius:var(--rpill)}
+.cnt-del{color:var(--err);background:var(--err-bg);padding:2px 7px;border-radius:var(--rpill)}
+
+.diff-actions{margin-left:auto;display:flex;align-items:center;gap:6px}
+.seg-mini{
+  display:inline-flex;background:var(--ctl);border-radius:var(--rpill);padding:2px;
+}
+.seg-mini button{
+  border:none;background:none;color:var(--t2);font:inherit;font-size:11.5px;font-weight:500;
+  padding:4px 10px;border-radius:var(--rpill);cursor:pointer;
+}
+.seg-mini button.on{background:var(--sel);color:var(--t)}
+.win[data-d="socle"] .seg-mini,
+.win[data-d="socle"] .seg-mini button{border-radius:var(--rc)}
+
+.act-btn{
+  height:28px;padding:0 10px;border-radius:var(--rpill);
+  background:var(--ctl);border:none;color:var(--t);font:inherit;font-size:12px;font-weight:500;
+  cursor:pointer;display:inline-flex;align-items:center;gap:5px;
+}
+.act-btn:hover{background:var(--ctl-h)}
+.win[data-d="socle"] .act-btn{border-radius:var(--rc)}
+
+/* Corps du diff */
+.diff-body{
+  flex:1;overflow:auto;
+  font-family:"SF Mono",ui-monospace,Menlo,monospace;
+  font-size:12px;line-height:1.58;
+}
+.hunk-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:6px 14px;background:var(--panel);
+  border-top:var(--bdw) solid var(--sep);border-bottom:var(--bdw) solid var(--sep);
+  color:var(--acctext);font-size:11.5px;
+}
+.hunk-bar:first-child{border-top:none}
+.hunk-btns{display:flex;gap:6px}
+.hunk-btn{
+  font-family:-apple-system,"SF Pro Text",sans-serif;font-size:11px;font-weight:500;
+  padding:2px 8px;border-radius:var(--rpill);background:var(--ctl);color:var(--t2);border:none;cursor:pointer;
+}
+.hunk-btn:hover{background:var(--ctl-h);color:var(--t)}
+.win[data-d="socle"] .hunk-btn{border-radius:var(--rc)}
+
+.dline{
+  display:grid;grid-template-columns:44px 44px 20px 1fr;
+  padding:0 12px 0 0;white-space:pre;
+}
+.dline .ln{
+  text-align:right;padding:0 8px;color:var(--t3);user-select:none;
+  font-size:11px;font-variant-numeric:tabular-nums;
+}
+.dline .sg{text-align:center;font-weight:700;user-select:none}
+.dline .code{overflow:hidden;text-overflow:ellipsis}
+.dline.add{background:var(--ok-line)}
+.dline.add .sg{color:var(--ok)}
+.dline.del{background:var(--err-line)}
+.dline.del .sg{color:var(--err)}
+
+/* Barre d'état en bas */
+.statusbar{
+  height:28px;flex:none;padding:0 14px;
+  border-top:var(--bdw) solid var(--sep);
+  display:flex;align-items:center;gap:14px;
+  font-size:11.5px;color:var(--t2);
+}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:5px}
+.status-right{margin-left:auto;display:flex;gap:14px}
+</style>
+</head>
+<body>
+
+<div class="page-top">
+  <h1><span class="m-brand">m</span>GIT — Maquettes comparatives</h1>
+  <span class="page-sub">Même écran principal dans les trois designs de Socle · thèmes sombre et clair sable</span>
+</div>
+
+<nav class="tabs" id="tabs">
+  <button data-d="round" class="on">Flat Round</button>
+  <button data-d="mat">Flat Mat</button>
+  <button data-d="socle">Socle standard</button>
+</nav>
+
+<div class="tools" id="tools">
+  <span class="seg" id="themeSeg">
+    <button data-th="sombre" class="on">Sombre</button>
+    <button data-th="clair">Clair sable</button>
+  </span>
+  <label class="rad">Arrondis</label>
+  <input class="rad" type="range" id="rr" min="0" max="28" value="16">
+  <output class="rad" id="rrv">16</output>
+  <span class="seg rad" id="presets">
+    <button data-v="0">Carré</button>
+    <button data-v="8">Doux</button>
+    <button data-v="16" class="on">Rond</button>
+    <button data-v="26">Très rond</button>
+  </span>
+</div>
+
+<div class="legend" id="legend"></div>
+
+<div class="stage">
+  <div class="win" id="win" data-d="round" data-th="sombre">
+
+    <!-- Barre supérieure -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="lights"><i></i><i></i><i></i></div>
+        <div class="brand"><span class="m">m</span>GIT</div>
+      </div>
+
+      <div class="topbar-right">
+        <button class="pill-btn" type="button">
+          <span class="repo-ico">mB</span>
+          <span class="pill-meta">
+            <span class="pill-label">Dépôt courant</span>
+            <span class="pill-val">mBACKUP <span class="chev">▾</span></span>
+          </span>
+        </button>
+
+        <button class="pill-btn" type="button">
+          <span class="pill-meta">
+            <span class="pill-label">Branche courante</span>
+            <span class="pill-val mono">main <span class="chev">▾</span></span>
+          </span>
+        </button>
+
+        <button class="sync-btn" type="button">
+          <span>Pousser origin</span>
+          <span class="sync-sub num">↑ 2 · ↓ 0</span>
+        </button>
+
+        <div class="icon-group">
+          <button class="ico-btn" type="button" title="Pull requests">PR</button>
+          <button class="ico-btn" type="button" title="Ouvrir dans le Terminal">&gt;_</button>
+          <button class="ico-btn" type="button" title="Réglages">⚙</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Corps principal -->
+    <div class="body-grid">
+
+      <!-- Colonne gauche : Modifications / Historique + Commit -->
+      <aside class="sidebar">
+        <div class="side-tabs">
+          <button class="side-tab on" data-pane="changes" type="button">
+            Modifications <span class="count-badge">4</span>
+          </button>
+          <button class="side-tab" data-pane="history" type="button">
+            Historique
+          </button>
+        </div>
+
+        <div class="file-pane" id="pane-changes">
+          <div class="filter-bar">
+            <div class="filter-input">⌕ Filtrer les fichiers…</div>
+          </div>
+
+          <div class="select-all">
+            <span class="chk on">✓</span>
+            <span>3 sur 4 fichiers sélectionnés</span>
+          </div>
+
+          <div class="file-list" id="fileList">
+            <div class="file-row selected" data-file="0">
+              <span class="chk on">✓</span>
+              <span class="file-name"><span class="file-dir">Sources/</span>GitRunner.swift</span>
+              <span class="file-stat num">+28 −6</span>
+              <span class="st-badge st-m" title="Modifié">M</span>
+            </div>
+            <div class="file-row" data-file="1">
+              <span class="chk on">✓</span>
+              <span class="file-name"><span class="file-dir">Sources/</span>DiffParser.swift</span>
+              <span class="file-stat num">+94</span>
+              <span class="st-badge st-a" title="Ajouté">A</span>
+            </div>
+            <div class="file-row" data-file="2">
+              <span class="chk on">✓</span>
+              <span class="file-name"><span class="file-dir">Sources/</span>RepoStore.swift</span>
+              <span class="file-stat num">+12 −3</span>
+              <span class="st-badge st-m" title="Modifié">M</span>
+            </div>
+            <div class="file-row" data-file="3">
+              <span class="chk">✓</span>
+              <span class="file-name">README.md</span>
+              <span class="file-stat num">+4 −2</span>
+              <span class="st-badge st-m" title="Modifié">M</span>
+            </div>
+          </div>
+
+          <div class="commit-box">
+            <div class="field-title">Ajouter la détection asynchrone du statut git</div>
+            <div class="field-desc">Lecture non bloquante de git status --porcelain=v2 et mise à jour du compteur de commits en avance.</div>
+            <button class="commit-btn" type="button">Valider sur main (3 fichiers)</button>
+            <div class="commit-foot">
+              <a>Annuler le dernier commit</a>
+              <a>Remiser (Stash)</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="history-list" id="pane-history">
+          <div class="commit-row selected">
+            <div class="commit-msg">Corriger le calcul des lignes modifiées sur les binaires</div>
+            <div class="commit-meta"><span>Stéphan · il y a 18 min</span><span class="mono">a4f91c2</span></div>
+          </div>
+          <div class="commit-row">
+            <div class="commit-msg">Ajouter le sélecteur de branche rapide</div>
+            <div class="commit-meta"><span>Stéphan · il y a 2 h</span><span class="mono">7e20b8d</span></div>
+          </div>
+          <div class="commit-row">
+            <div class="commit-msg">Intégrer les quatre langues (fr, en, es, it)</div>
+            <div class="commit-meta"><span>Stéphan · hier</span><span class="mono">1c8d04a</span></div>
+          </div>
+          <div class="commit-row">
+            <div class="commit-msg">Initialiser la structure du projet SwiftUI</div>
+            <div class="commit-meta"><span>Stéphan · il y a 3 jours</span><span class="mono">9b31e5f</span></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Zone droite : Diff -->
+      <main class="main-card">
+        <div class="diff-header">
+          <span class="diff-path mono" id="diffPath">Sources/GitRunner.swift</span>
+          <span class="diff-counts num" id="diffCounts">
+            <span class="cnt-add">+28</span>
+            <span class="cnt-del">−6</span>
+          </span>
+          <div class="diff-actions">
+            <span class="seg-mini">
+              <button class="on" type="button">Unifié</button>
+              <button type="button">Côte à côte</button>
+            </span>
+            <button class="act-btn" type="button">Éditeur</button>
+            <button class="act-btn" type="button">Finder</button>
+          </div>
+        </div>
+
+        <div class="diff-body" id="diffBody">
+          <div class="hunk-bar">
+            <span>@@ -42,14 +42,24 @@ final class GitRunner</span>
+            <div class="hunk-btns">
+              <button class="hunk-btn" type="button">Indexer ce bloc</button>
+              <button class="hunk-btn" type="button">Écarter</button>
+            </div>
+          </div>
+          <div class="dline"><span class="ln">42</span><span class="ln">42</span><span class="sg"> </span><span class="code">    func status(for repoURL: URL) async throws -&gt; RepoStatus {</span></div>
+          <div class="dline del"><span class="ln">43</span><span class="ln"></span><span class="sg">−</span><span class="code">        let output = try runSync(["status", "--porcelain"], in: repoURL)</span></div>
+          <div class="dline del"><span class="ln">44</span><span class="ln"></span><span class="sg">−</span><span class="code">        return parseLegacyStatus(output)</span></div>
+          <div class="dline add"><span class="ln"></span><span class="ln">43</span><span class="sg">+</span><span class="code">        let args = ["status", "--porcelain=v2", "--branch", "-uall"]</span></div>
+          <div class="dline add"><span class="ln"></span><span class="ln">44</span><span class="sg">+</span><span class="code">        let result = try await runAsync(args, in: repoURL)</span></div>
+          <div class="dline add"><span class="ln"></span><span class="ln">45</span><span class="sg">+</span><span class="code">        guard result.exitCode == 0 else {</span></div>
+          <div class="dline add"><span class="ln"></span><span class="ln">46</span><span class="sg">+</span><span class="code">            throw GitError.commandFailed(result.stderr)</span></div>
+          <div class="dline add"><span class="ln"></span><span class="ln">47</span><span class="sg">+</span><span class="code">        }</span></div>
+          <div class="dline add"><span class="ln"></span><span class="ln">48</span><span class="sg">+</span><span class="code">        return StatusParser.parse(result.stdout)</span></div>
+          <div class="dline"><span class="ln">45</span><span class="ln">49</span><span class="sg"> </span><span class="code">    }</span></div>
+          <div class="dline"><span class="ln">46</span><span class="ln">50</span><span class="sg"> </span><span class="code"></span></div>
+          <div class="dline"><span class="ln">47</span><span class="ln">51</span><span class="sg"> </span><span class="code">    func aheadBehind(in repoURL: URL) async -&gt; (ahead: Int, behind: Int) {</span></div>
+          <div class="dline del"><span class="ln">48</span><span class="ln"></span><span class="sg">−</span><span class="code">        return (0, 0)</span></div>
+          <div class="dline add"><span class="ln"></span><span class="ln">52</span><span class="sg">+</span><span class="code">        let args = ["rev-list", "--left-right", "--count", "HEAD...@{u}"]</span></div>
+          <div class="dline add"><span class="ln"></span><span class="ln">53</span><span class="sg">+</span><span class="code">        guard let out = try? await runAsync(args, in: repoURL).stdout else {</span></div>
+          <div class="dline add"><span class="ln"></span><span class="ln">54</span><span class="sg">+</span><span class="code">            return (0, 0)</span></div>
+          <div class="dline add"><span class="ln"></span><span class="ln">55</span><span class="sg">+</span><span class="code">        }</span></div>
+          <div class="dline add"><span class="ln"></span><span class="ln">56</span><span class="sg">+</span><span class="code">        let parts = out.split(whereSeparator: \.isWhitespace).compactMap { Int($0) }</span></div>
+          <div class="dline add"><span class="ln"></span><span class="ln">57</span><span class="sg">+</span><span class="code">        return parts.count == 2 ? (parts[0], parts[1]) : (0, 0)</span></div>
+          <div class="dline"><span class="ln">49</span><span class="ln">58</span><span class="sg"> </span><span class="code">    }</span></div>
+
+          <div class="hunk-bar">
+            <span>@@ -108,8 +117,14 @@ extension GitRunner</span>
+            <div class="hunk-btns">
+              <button class="hunk-btn" type="button">Indexer ce bloc</button>
+              <button class="hunk-btn" type="button">Écarter</button>
+            </div>
+          </div>
+          <div class="dline"><span class="ln">108</span><span class="ln">117</span><span class="sg"> </span><span class="code">    func fetch(in repoURL: URL) async throws {</span></div>
+          <div class="dline del"><span class="ln">109</span><span class="ln"></span><span class="sg">−</span><span class="code">        _ = try runSync(["fetch"], in: repoURL)</span></div>
+          <div class="dline add"><span class="ln"></span><span class="ln">118</span><span class="sg">+</span><span class="code">        let res = try await runAsync(["fetch", "--prune", "origin"], in: repoURL)</span></div>
+          <div class="dline add"><span class="ln"></span><span class="ln">119</span><span class="sg">+</span><span class="code">        if res.exitCode != 0 {</span></div>
+          <div class="dline add"><span class="ln"></span><span class="ln">120</span><span class="sg">+</span><span class="code">            throw GitError.network(res.stderr)</span></div>
+          <div class="dline add"><span class="ln"></span><span class="ln">121</span><span class="sg">+</span><span class="code">        }</span></div>
+          <div class="dline"><span class="ln">110</span><span class="ln">122</span><span class="sg"> </span><span class="code">    }</span></div>
+        </div>
+
+        <footer class="statusbar">
+          <span><i class="status-dot"></i>origin/main à jour (fetch il y a 4 min)</span>
+          <span class="num">2 commits en avance</span>
+          <span class="status-right mono">
+            <span>UTF-8</span>
+            <span>LF</span>
+            <span>git 2.47.1</span>
+          </span>
+        </footer>
+      </main>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const win = document.getElementById('win');
+const rr = document.getElementById('rr');
+const rrv = document.getElementById('rrv');
+const leg = document.getElementById('legend');
+
+const LEGENDS = {
+  round: 'Flat Round : surfaces mates posées à 8 px, arrondis réglables par curseur, capsules et pastilles colorées. Sombre commun et clair sable.',
+  mat: 'Flat Mat : apparence native macOS en surfaces mates opaques (style SOCiALS), filets de 0,5 px, capsules en barre d\'outils, accent bleu système.',
+  socle: 'Socle standard : interface plate et dense, filets de 1 px, champs de saisie à angles droits, bouton de flux en capitales.'
+};
+
+function setDesign(d) {
+  win.dataset.d = d;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.d === d));
+  document.querySelectorAll('.rad').forEach(el => el.style.display = d === 'round' ? '' : 'none');
+  leg.textContent = LEGENDS[d];
+}
+
+function setRadius(v) {
+  document.documentElement.style.setProperty('--rr', v);
+  win.style.setProperty('--rr', v);
+  rr.value = v;
+  rrv.textContent = v;
+  document.querySelectorAll('#presets button').forEach(b => b.classList.toggle('on', +b.dataset.v === +v));
+}
+
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setDesign(b.dataset.d));
+rr.oninput = () => setRadius(rr.value);
+document.querySelectorAll('#presets button').forEach(b => b.onclick = () => setRadius(b.dataset.v));
+document.querySelectorAll('#themeSeg button').forEach(b => b.onclick = () => {
+  win.dataset.th = b.dataset.th;
+  document.querySelectorAll('#themeSeg button').forEach(x => x.classList.toggle('on', x === b));
+});
+
+/* Bascule Modifications / Historique */
+document.querySelectorAll('.side-tab').forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll('.side-tab').forEach(t => t.classList.toggle('on', t === tab));
+    const isHist = tab.dataset.pane === 'history';
+    document.getElementById('pane-changes').classList.toggle('off', isHist);
+    document.getElementById('pane-history').classList.toggle('on', isHist);
+  };
+});
+
+/* Sélection d'un fichier */
+const FILES = [
+  { path: 'Sources/GitRunner.swift', add: '+28', del: '−6' },
+  { path: 'Sources/DiffParser.swift', add: '+94', del: '−0' },
+  { path: 'Sources/RepoStore.swift', add: '+12', del: '−3' },
+  { path: 'README.md', add: '+4', del: '−2' }
+];
+document.querySelectorAll('.file-row').forEach(row => {
+  row.onclick = () => {
+    document.querySelectorAll('.file-row').forEach(r => r.classList.toggle('selected', r === row));
+    const f = FILES[+row.dataset.file];
+    document.getElementById('diffPath').textContent = f.path;
+    document.getElementById('diffCounts').innerHTML = `<span class="cnt-add">${f.add}</span><span class="cnt-del">${f.del}</span>`;
+  };
+});
+
+setDesign('round');
+</script>
+</body>
+</html>

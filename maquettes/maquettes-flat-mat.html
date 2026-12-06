@@ -1,0 +1,1057 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>mGIT — Maquettes détaillées (Flat Mat · Pastel · Orange sable)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font:13px/1.45 -apple-system,"SF Pro Text",system-ui,sans-serif;
+  background:#0b0b0d;color:#f5f5f7;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- Chrome de navigation des maquettes ---------- */
+.page-top{padding:18px 28px 6px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.page-top h1{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.page-top h1 .m-brand{color:#e8a872}
+.page-top .page-sub{color:#98989f;font-size:13px}
+
+.nav-row{
+  display:flex;align-items:center;gap:12px;padding:10px 28px 14px;flex-wrap:wrap;
+}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{
+  background:#232327;color:#f5f5f7;border:1px solid #303035;
+  padding:7px 14px;border-radius:999px;font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;
+  transition:background .12s,color .12s;
+}
+.tabs button:hover{background:#2c2c31}
+.tabs button.on{background:#e8a872;border-color:#e8a872;color:#131316;font-weight:600}
+
+.seg{display:inline-flex;background:#232327;border:1px solid #303035;border-radius:999px;padding:2px;margin-left:auto}
+.seg button{
+  border:0;background:none;color:#98989f;font:inherit;font-size:12px;
+  padding:5px 14px;border-radius:999px;cursor:pointer;font-weight:500;
+}
+.seg button.on{background:#35353a;color:#f5f5f7}
+
+.stage{padding:4px 28px 48px;overflow-x:auto}
+.screen{display:none}
+.screen.on{display:block}
+.screen-caption{color:#98989f;font-size:12.5px;margin-bottom:12px;max-width:1180px}
+
+/* ---------- Tokens Flat Mat · Pastel · Orange sable ---------- */
+.theme-root[data-th="sombre"]{
+  --bg:#131316;--sunken:#0c0c0e;--card:#1c1c1f;--panel:#232327;--float:#2c2c31;
+  --ctl:rgba(255,255,255,.08);--ctl-h:rgba(255,255,255,.13);--sel:rgba(255,255,255,.15);
+  --sep:rgba(255,255,255,.09);--scrim:rgba(0,0,0,.42);
+  --t:#f5f5f7;--t2:rgba(235,235,245,.62);--t3:rgba(235,235,245,.36);
+  --acc:#e8a872;--onacc:#131316;--acctext:#f0bb8c;--acc-bg:rgba(232,168,114,.16);
+  --ok:#86e3a8;--ok-bg:rgba(134,227,168,.15);--ok-line:rgba(134,227,168,.10);
+  --warn:#f5cc84;--warn-bg:rgba(245,204,132,.16);
+  --err:#f49797;--err-bg:rgba(244,151,151,.15);--err-line:rgba(244,151,151,.11);
+  --lav:#b4a9f8;--lav-bg:rgba(180,169,248,.16);
+  --m:#e8a872;
+  --sh:0 24px 60px rgba(0,0,0,.48);--sh-float:0 16px 40px rgba(0,0,0,.42);
+}
+.theme-root[data-th="clair"]{
+  --bg:#ece3d0;--sunken:#e6dcc4;--card:#f7f1e3;--panel:#f7f1e3;--float:#fbf7ec;
+  --ctl:#e1d6bd;--ctl-h:#d8cbae;--sel:#dbcdae;
+  --sep:#d6c9ab;--scrim:rgba(43,38,25,.28);
+  --t:#2b2619;--t2:#5c533d;--t3:rgba(43,38,25,.45);
+  --acc:#d6935c;--onacc:#1c180e;--acctext:#945420;--acc-bg:rgba(214,147,92,.20);
+  --ok:#559670;--ok-bg:rgba(85,150,112,.16);--ok-line:rgba(85,150,112,.11);
+  --warn:#a87936;--warn-bg:rgba(199,149,76,.18);
+  --err:#c46a6a;--err-bg:rgba(196,106,106,.16);--err-line:rgba(196,106,106,.11);
+  --lav:#7e74d4;--lav-bg:rgba(126,116,212,.16);
+  --m:#b8682e;
+  --sh:0 24px 60px rgba(43,38,25,.22);--sh-float:0 16px 36px rgba(43,38,25,.22);
+}
+
+/* ---------- Base fenêtre Flat Mat (1180 × 740) ---------- */
+.win{
+  width:1180px;height:740px;position:relative;
+  background:var(--bg);color:var(--t);
+  border-radius:14px;box-shadow:var(--sh);
+  border:.5px solid var(--sep);
+  display:flex;flex-direction:column;overflow:hidden;
+  padding:8px;gap:8px;
+}
+
+/* Barre supérieure alignée sur 320px | 1fr */
+.topbar{
+  height:48px;flex:none;
+  display:grid;grid-template-columns:320px 1fr;gap:8px;align-items:center;
+}
+.topbar-left{display:flex;align-items:center;gap:10px;padding:0 12px}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.lights{display:flex;gap:7px;margin-right:4px}
+.lights i{width:12px;height:12px;border-radius:50%;display:block}
+.lights i:nth-child(1){background:#ff5f57}
+.lights i:nth-child(2){background:#febc2e}
+.lights i:nth-child(3){background:#28c840}
+.brand{font-weight:700;font-size:15px;letter-spacing:.01em;white-space:nowrap}
+.brand .m{color:var(--m)}
+
+.pill-btn{
+  display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px;
+  background:var(--panel);color:var(--t);border:.5px solid var(--sep);border-radius:999px;
+  cursor:pointer;transition:background .12s;
+}
+.pill-btn:hover{background:var(--ctl-h)}
+.pill-btn.active{background:var(--sel)}
+.pill-meta{display:flex;flex-direction:column;line-height:1.18;text-align:left}
+.pill-label{font-size:10.5px;color:var(--t2);font-weight:500}
+.pill-val{font-size:12.5px;font-weight:600;color:var(--t);display:flex;align-items:center;gap:5px}
+.chev{font-size:10px;color:var(--t2)}
+.repo-ico{
+  width:22px;height:22px;border-radius:6px;background:var(--acc);color:var(--onacc);
+  display:grid;place-items:center;font-weight:700;font-size:11px;flex:none;
+}
+.sync-btn{
+  margin-left:auto;display:inline-flex;align-items:center;gap:8px;
+  height:36px;padding:0 14px;background:var(--acc);color:var(--onacc);
+  border:none;border-radius:999px;font:inherit;font-weight:600;font-size:12.5px;cursor:pointer;
+}
+.sync-sub{font-size:11px;opacity:.82;font-weight:600}
+.icon-group{display:flex;gap:6px;align-items:center}
+.ico-btn{
+  width:34px;height:34px;border-radius:999px;background:var(--panel);border:.5px solid var(--sep);
+  color:var(--t2);display:grid;place-items:center;cursor:pointer;font-size:12.5px;font-weight:600;
+}
+.ico-btn:hover{background:var(--ctl-h);color:var(--t)}
+.ico-btn.active{background:var(--acc-bg);color:var(--acctext);border-color:transparent}
+
+/* Corps 2 colonnes */
+.body-grid{flex:1;min-height:0;display:grid;grid-template-columns:320px 1fr;gap:8px}
+.sidebar,.main-card{
+  background:var(--panel);border-radius:12px;border:.5px solid var(--sep);
+  display:flex;flex-direction:column;min-height:0;overflow:hidden;
+}
+.main-card{background:var(--card)}
+
+/* Éléments communs panneau gauche */
+.side-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:10px 10px 8px}
+.side-tab{
+  height:30px;border:none;border-radius:999px;background:transparent;color:var(--t2);
+  font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+}
+.side-tab.on{background:var(--sel);color:var(--t)}
+.count-badge{font-size:11px;font-weight:600;padding:1px 6px;border-radius:999px;background:var(--ctl);color:var(--t)}
+.filter-bar{padding:4px 10px 8px;display:flex;gap:6px}
+.filter-input{
+  flex:1;height:30px;padding:0 11px;background:var(--ctl);color:var(--t2);
+  border-radius:999px;font-size:12px;display:flex;align-items:center;gap:6px;
+}
+.select-all{
+  padding:6px 12px;display:flex;align-items:center;gap:8px;
+  font-size:11.5px;color:var(--t2);font-weight:600;
+  border-top:.5px solid var(--sep);border-bottom:.5px solid var(--sep);
+}
+.chk{
+  width:15px;height:15px;border-radius:4px;flex:none;
+  display:grid;place-items:center;font-size:10px;font-weight:700;
+  border:1.5px solid var(--t3);color:transparent;
+}
+.chk.on{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.file-list{flex:1;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:2px}
+.file-row{
+  display:flex;align-items:center;gap:8px;height:34px;padding:0 8px;border-radius:8px;cursor:pointer;
+}
+.file-row:hover{background:var(--ctl)}
+.file-row.selected{background:var(--sel)}
+.file-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;font-weight:500}
+.file-dir{color:var(--t2);font-weight:400}
+.file-stat{font-size:11px;color:var(--t2);white-space:nowrap}
+.st-badge{
+  width:18px;height:18px;border-radius:5px;flex:none;
+  display:grid;place-items:center;font-size:10.5px;font-weight:700;
+}
+.st-m{background:var(--warn-bg);color:var(--warn)}
+.st-a{background:var(--ok-bg);color:var(--ok)}
+.st-d{background:var(--err-bg);color:var(--err)}
+
+.commit-box{padding:10px;border-top:.5px solid var(--sep);display:flex;flex-direction:column;gap:8px}
+.field{
+  width:100%;background:var(--ctl);color:var(--t);border-radius:9px;padding:8px 10px;font-size:12.5px;
+}
+.field.desc{min-height:52px;color:var(--t2);font-size:12px}
+.btn-pri{
+  height:36px;padding:0 14px;border:none;border-radius:9px;
+  background:var(--acc);color:var(--onacc);font:inherit;font-size:12.5px;font-weight:600;
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+}
+.btn-sec{
+  height:32px;padding:0 12px;border:none;border-radius:999px;
+  background:var(--ctl);color:var(--t);font:inherit;font-size:12px;font-weight:500;
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+}
+.btn-sec:hover{background:var(--ctl-h)}
+.commit-foot{display:flex;justify-content:space-between;font-size:11.5px;color:var(--acctext);padding:0 2px}
+
+/* En-tête diff & corps diff */
+.diff-header{
+  padding:10px 14px;border-bottom:.5px solid var(--sep);
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.diff-path{font-size:13px;font-weight:600}
+.tag-ok{color:var(--ok);background:var(--ok-bg);padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600}
+.tag-err{color:var(--err);background:var(--err-bg);padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600}
+.tag-warn{color:var(--warn);background:var(--warn-bg);padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600}
+.tag-acc{color:var(--acctext);background:var(--acc-bg);padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600}
+.tag-lav{color:var(--lav);background:var(--lav-bg);padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600}
+.tag-neu{color:var(--t2);background:var(--ctl);padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600}
+
+.diff-actions{margin-left:auto;display:flex;align-items:center;gap:6px}
+.seg-mini{display:inline-flex;background:var(--ctl);border-radius:999px;padding:2px}
+.seg-mini button{
+  border:none;background:none;color:var(--t2);font:inherit;font-size:11.5px;font-weight:500;
+  padding:4px 10px;border-radius:999px;cursor:pointer;
+}
+.seg-mini button.on{background:var(--sel);color:var(--t)}
+
+.diff-body{flex:1;overflow:auto;font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12px;line-height:1.58}
+.hunk-bar{
+  display:flex;align-items:center;justify-content:space-between;padding:6px 14px;
+  background:var(--panel);border-top:.5px solid var(--sep);border-bottom:.5px solid var(--sep);
+  color:var(--acctext);font-size:11.5px;
+}
+.hunk-bar:first-child{border-top:none}
+.hunk-btns{display:flex;gap:6px}
+.hunk-btn{
+  font-family:-apple-system,"SF Pro Text",sans-serif;font-size:11px;font-weight:500;
+  padding:2px 8px;border-radius:999px;background:var(--ctl);color:var(--t2);border:none;cursor:pointer;
+}
+.dline{display:grid;grid-template-columns:44px 44px 20px 1fr;padding:0 12px 0 0;white-space:pre}
+.dline .ln{text-align:right;padding:0 8px;color:var(--t3);font-size:11px;user-select:none}
+.dline .sg{text-align:center;font-weight:700}
+.dline.add{background:var(--ok-line)}.dline.add .sg{color:var(--ok)}
+.dline.del{background:var(--err-line)}.dline.del .sg{color:var(--err)}
+
+/* Vue côte à côte */
+.split-grid{display:grid;grid-template-columns:1fr 1fr}
+.split-col{border-right:.5px solid var(--sep);min-width:0}
+.split-col:last-child{border-right:none}
+.sline{display:grid;grid-template-columns:38px 18px 1fr;padding:0 8px 0 0;white-space:pre}
+.sline .ln{text-align:right;padding:0 6px;color:var(--t3);font-size:11px}
+.sline .sg{text-align:center;font-weight:700}
+.sline .code{overflow:hidden;text-overflow:ellipsis}
+.sline.add{background:var(--ok-line)}.sline.add .sg{color:var(--ok)}
+.sline.del{background:var(--err-line)}.sline.del .sg{color:var(--err)}
+.sline.empty{background:var(--sunken);opacity:.45}
+
+.statusbar{
+  height:28px;flex:none;padding:0 14px;border-top:.5px solid var(--sep);
+  display:flex;align-items:center;gap:14px;font-size:11.5px;color:var(--t2);
+}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:5px}
+.dot.acc{background:var(--acc)}
+.status-right{margin-left:auto;display:flex;gap:14px;align-items:center}
+
+/* ---------- Écran 2 : Historique & Popover Branches ---------- */
+.commit-row{padding:9px 10px;border-radius:9px;cursor:pointer;display:flex;flex-direction:column;gap:3px}
+.commit-row:hover{background:var(--ctl)}
+.commit-row.selected{background:var(--sel)}
+.commit-msg{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.commit-meta{font-size:11px;color:var(--t2);display:flex;justify-content:space-between;gap:8px}
+
+.commit-detail-head{padding:16px 18px;border-bottom:.5px solid var(--sep);display:flex;flex-direction:column;gap:8px}
+.commit-detail-title{font-size:15px;font-weight:700}
+.commit-detail-meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--t2)}
+.avatar{
+  width:22px;height:22px;border-radius:50%;background:var(--acc);color:var(--onacc);
+  display:grid;place-items:center;font-size:10.5px;font-weight:700;
+}
+.popover-branch{
+  position:absolute;top:58px;left:502px;width:310px;
+  background:var(--float);border:.5px solid var(--sep);border-radius:16px;
+  box-shadow:var(--sh-float);padding:12px;display:flex;flex-direction:column;gap:8px;z-index:10;
+}
+.pop-title{font-size:11px;font-weight:600;color:var(--t2);padding:2px 6px}
+.branch-item{
+  display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:8px;
+  font-size:12.5px;cursor:pointer;
+}
+.branch-item:hover{background:var(--ctl)}
+.branch-item.on{background:var(--sel);font-weight:600}
+
+/* ---------- Écran 3 : Feuille Dépôts & Clonage ---------- */
+.scrim{
+  position:absolute;inset:0;background:var(--scrim);z-index:5;
+  display:flex;justify-content:center;align-items:flex-start;padding-top:34px;
+}
+.sheet{
+  width:720px;background:var(--float);border:.5px solid var(--sep);border-radius:26px;
+  box-shadow:var(--sh-float);padding:22px 24px 20px;display:flex;flex-direction:column;gap:14px;
+}
+.sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.sheet-title{font-size:19px;font-weight:700;letter-spacing:-.01em}
+.sheet-sub{font-size:12.5px;color:var(--t2);margin-top:2px}
+.repo-grid{display:flex;flex-direction:column;gap:6px;max-height:360px;overflow:auto}
+.repo-card{
+  display:grid;grid-template-columns:34px 1fr auto auto;gap:12px;align-items:center;
+  padding:10px 12px;border-radius:12px;background:var(--ctl);
+}
+.repo-card.selected{background:var(--sel)}
+.repo-card-ico{
+  width:34px;height:34px;border-radius:9px;display:grid;place-items:center;
+  font-weight:700;font-size:12px;color:var(--onacc);background:var(--acc);
+}
+.repo-card-ico.lav{background:var(--lav)}
+.repo-card-ico.ok{background:var(--ok)}
+.sheet-foot{display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:.5px solid var(--sep)}
+
+/* ---------- Écran 4 : Pull Requests ---------- */
+.pr-row{padding:10px;border-radius:9px;display:flex;flex-direction:column;gap:5px;cursor:pointer}
+.pr-row:hover{background:var(--ctl)}
+.pr-row.selected{background:var(--sel)}
+.pr-title{font-size:12.5px;font-weight:600;line-height:1.35}
+.pr-meta{display:flex;gap:8px;align-items:center;font-size:11px;color:var(--t2);flex-wrap:wrap}
+.pr-body{padding:18px 20px;display:flex;flex-direction:column;gap:16px;overflow:auto;flex:1}
+.info-box{background:var(--panel);border:.5px solid var(--sep);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.check-row{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding:4px 0}
+
+/* ---------- Écran 5 : Réglages (620 px Flat Mat) ---------- */
+.settings-wrap{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+.settings-win{
+  width:620px;background:var(--bg);color:var(--t);border-radius:14px;
+  border:.5px solid var(--sep);box-shadow:var(--sh);overflow:hidden;
+}
+.settings-head{
+  height:78px;border-bottom:.5px solid var(--sep);
+  display:flex;align-items:center;padding:0 16px;gap:6px;position:relative;
+}
+.settings-head .lights{position:absolute;top:14px;left:14px}
+.settings-tabs{margin-left:70px;display:flex;gap:4px}
+.stab{
+  width:88px;height:52px;border-radius:12px;border:none;background:transparent;color:var(--t2);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  font:inherit;font-size:11px;font-weight:500;cursor:pointer;
+}
+.stab.on{background:var(--sel);color:var(--t);font-weight:600}
+.stab-ico{font-size:16px;line-height:1}
+.settings-body{padding:20px 20px 22px;display:flex;flex-direction:column;gap:18px}
+.sgroup-title{font-size:12px;font-weight:600;color:var(--t2);margin:0 8px 6px}
+.sgroup{background:var(--ctl);border-radius:13px;overflow:hidden}
+.srow{
+  min-height:44px;padding:9px 14px;display:flex;align-items:center;justify-content:space-between;gap:14px;
+  border-bottom:.5px solid var(--sep);font-size:12.5px;
+}
+.srow:last-child{border-bottom:none}
+.srow-sub{font-size:11.5px;color:var(--t2);margin-top:2px}
+.toggle{
+  width:38px;height:23px;border-radius:999px;background:var(--ctl-h);position:relative;flex:none;
+}
+.toggle.on{background:var(--ok)}
+.toggle::after{
+  content:"";position:absolute;top:2.5px;left:2.5px;width:18px;height:18px;
+  border-radius:50%;background:#fff;transition:transform .15s;
+}
+.toggle.on::after{transform:translateX(15px)}
+.code-snippet{
+  background:var(--sunken);border:.5px solid var(--sep);border-radius:10px;
+  padding:10px 12px;font-size:11.5px;color:var(--t);line-height:1.5;overflow-x:auto;
+}
+.spane{display:none;flex-direction:column;gap:18px}
+.spane.on{display:flex}
+
+/* ---------- Écran 6 : Premier lancement + À propos ---------- */
+.duo-wrap{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+.welcome-win{
+  width:780px;height:560px;background:var(--bg);color:var(--t);
+  border-radius:14px;border:.5px solid var(--sep);box-shadow:var(--sh);
+  display:grid;grid-template-columns:250px 1fr;padding:8px;gap:8px;overflow:hidden;
+}
+.welcome-side{
+  background:var(--panel);border-radius:12px;border:.5px solid var(--sep);
+  padding:14px 12px;display:flex;flex-direction:column;gap:12px;
+}
+.dashed-empty{
+  flex:1;border:1.5px dashed var(--sep);border-radius:10px;
+  display:grid;place-items:center;text-align:center;padding:16px;color:var(--t2);font-size:12px;
+}
+.welcome-main{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:28px;gap:14px;
+}
+.app-icon-84{
+  width:84px;height:84px;border-radius:19px;background:var(--acc);color:var(--onacc);
+  display:grid;place-items:center;font-size:32px;font-weight:800;letter-spacing:-.02em;
+}
+.welcome-title{font-size:24px;font-weight:700;letter-spacing:-.02em}
+.welcome-title .m{color:var(--m)}
+.welcome-sub{font-size:13px;color:var(--t2);max-width:390px}
+.quick-cards{display:grid;grid-template-columns:repeat(3,128px);gap:10px;margin-top:4px}
+.qcard{
+  background:var(--panel);border:.5px solid var(--sep);border-radius:13px;
+  padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:8px;
+  font-size:12px;font-weight:500;cursor:pointer;
+}
+.qcard:hover{background:var(--ctl-h)}
+.qcard-ico{width:34px;height:34px;border-radius:9px;background:var(--acc-bg);color:var(--acctext);display:grid;place-items:center;font-weight:700}
+
+/* Fenêtre À propos (356 px, modèle Socle AboutWindow.swift) */
+.about-win{
+  width:356px;background:var(--bg);color:var(--t);border-radius:12px;
+  border:.5px solid var(--sep);box-shadow:var(--sh);overflow:hidden;
+}
+.about-bar{
+  height:30px;background:var(--panel);border-bottom:.5px solid var(--sep);
+  display:flex;align-items:center;padding:0 12px;
+}
+.about-bar .close-dot{width:12px;height:12px;border-radius:50%;background:#ff5f57;display:block}
+.about-body{
+  padding:28px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;
+}
+.about-name{font-size:17px;font-weight:700}.about-name .m{color:var(--m)}
+.about-ver{font-size:12px;color:var(--t2);margin-top:-6px}
+.about-txt{font-size:12px;line-height:1.48}
+.about-muted{font-size:12px;color:var(--t2);line-height:1.45}
+.about-support{font-size:12px;color:var(--t);text-decoration:underline;margin-top:4px}
+</style>
+</head>
+<body>
+
+<div class="page-top">
+  <h1><span class="m-brand">m</span>GIT — Maquettes détaillées (Flat Mat)</h1>
+  <span class="page-sub">Design Flat Mat · palette pastel · accent orange sable · pilotage MCP intégré</span>
+</div>
+
+<div class="nav-row">
+  <nav class="tabs" id="screenTabs">
+    <button data-s="1" class="on">1. Modifications & Diff</button>
+    <button data-s="2">2. Historique & Branches</button>
+    <button data-s="3">3. Dépôts & Clonage</button>
+    <button data-s="4">4. Pull Requests</button>
+    <button data-s="5">5. Réglages & MCP</button>
+    <button data-s="6">6. Accueil & À propos</button>
+  </nav>
+  <span class="seg" id="themeSeg">
+    <button data-th="sombre" class="on">Sombre</button>
+    <button data-th="clair">Clair sable</button>
+  </span>
+</div>
+
+<div class="stage theme-root" id="root" data-th="sombre">
+
+  <!-- ==================== ÉCRAN 1 : MODIFICATIONS & DIFF ==================== -->
+  <section class="screen on" id="s1">
+    <p class="screen-caption">Écran principal : barre supérieure alignée sur la zone de diff, liste des fichiers avec staging, composition du commit, bascule Unifié / Côte à côte, indicateur MCP en barre d'état.</p>
+    <div class="win">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="lights"><i></i><i></i><i></i></div>
+          <div class="brand"><span class="m">m</span>GIT</div>
+        </div>
+        <div class="topbar-right">
+          <button class="pill-btn" type="button">
+            <span class="repo-ico">mB</span>
+            <span class="pill-meta">
+              <span class="pill-label">Dépôt courant</span>
+              <span class="pill-val">mBACKUP <span class="chev">▾</span></span>
+            </span>
+          </button>
+          <button class="pill-btn" type="button">
+            <span class="pill-meta">
+              <span class="pill-label">Branche courante</span>
+              <span class="pill-val mono">main <span class="chev">▾</span></span>
+            </span>
+          </button>
+          <button class="sync-btn" type="button">
+            <span>Pousser origin</span>
+            <span class="sync-sub num">↑ 2 · ↓ 0</span>
+          </button>
+          <div class="icon-group">
+            <button class="ico-btn" type="button" title="Pull requests">PR</button>
+            <button class="ico-btn" type="button" title="Terminal">&gt;_</button>
+            <button class="ico-btn" type="button" title="Réglages">⚙</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="body-grid">
+        <aside class="sidebar">
+          <div class="side-tabs">
+            <button class="side-tab on" type="button">Modifications <span class="count-badge">4</span></button>
+            <button class="side-tab" type="button">Historique</button>
+          </div>
+          <div class="filter-bar"><div class="filter-input">⌕ Filtrer les fichiers…</div></div>
+          <div class="select-all"><span class="chk on">✓</span><span>3 sur 4 fichiers sélectionnés</span></div>
+          <div class="file-list">
+            <div class="file-row selected">
+              <span class="chk on">✓</span>
+              <span class="file-name"><span class="file-dir">Sources/</span>GitRunner.swift</span>
+              <span class="file-stat num">+28 −6</span>
+              <span class="st-badge st-m">M</span>
+            </div>
+            <div class="file-row">
+              <span class="chk on">✓</span>
+              <span class="file-name"><span class="file-dir">Sources/</span>DiffParser.swift</span>
+              <span class="file-stat num">+94</span>
+              <span class="st-badge st-a">A</span>
+            </div>
+            <div class="file-row">
+              <span class="chk on">✓</span>
+              <span class="file-name"><span class="file-dir">Sources/</span>MCPBridge.swift</span>
+              <span class="file-stat num">+62 −4</span>
+              <span class="st-badge st-m">M</span>
+            </div>
+            <div class="file-row">
+              <span class="chk">✓</span>
+              <span class="file-name">README.md</span>
+              <span class="file-stat num">+4 −2</span>
+              <span class="st-badge st-m">M</span>
+            </div>
+          </div>
+          <div class="commit-box">
+            <div class="field">Ajouter la détection asynchrone du statut git</div>
+            <div class="field desc">Lecture non bloquante de git status --porcelain=v2 et notification du pont MCP.</div>
+            <button class="btn-pri" type="button">Valider sur main (3 fichiers)</button>
+            <div class="commit-foot"><span>Annuler le dernier commit</span><span>Remiser (Stash)</span></div>
+          </div>
+        </aside>
+
+        <main class="main-card">
+          <div class="diff-header">
+            <span class="diff-path mono">Sources/GitRunner.swift</span>
+            <span class="tag-ok num">+28</span>
+            <span class="tag-err num">−6</span>
+            <div class="diff-actions">
+              <span class="seg-mini" id="diffModeSeg">
+                <button class="on" data-mode="unified" type="button">Unifié</button>
+                <button data-mode="split" type="button">Côte à côte</button>
+              </span>
+              <button class="btn-sec" type="button">Éditeur</button>
+              <button class="btn-sec" type="button">Finder</button>
+            </div>
+          </div>
+
+          <div class="diff-body" id="diffUnified">
+            <div class="hunk-bar">
+              <span>@@ -42,10 +42,16 @@ final class GitRunner</span>
+              <div class="hunk-btns">
+                <button class="hunk-btn" type="button">Indexer ce bloc</button>
+                <button class="hunk-btn" type="button">Écarter</button>
+              </div>
+            </div>
+            <div class="dline"><span class="ln">42</span><span class="ln">42</span><span class="sg"> </span><span class="code">    func status(for repoURL: URL) async throws -&gt; RepoStatus {</span></div>
+            <div class="dline del"><span class="ln">43</span><span class="ln"></span><span class="sg">−</span><span class="code">        let output = try runSync(["status", "--porcelain"], in: repoURL)</span></div>
+            <div class="dline del"><span class="ln">44</span><span class="ln"></span><span class="sg">−</span><span class="code">        return parseLegacyStatus(output)</span></div>
+            <div class="dline add"><span class="ln"></span><span class="ln">43</span><span class="sg">+</span><span class="code">        let args = ["status", "--porcelain=v2", "--branch", "-uall"]</span></div>
+            <div class="dline add"><span class="ln"></span><span class="ln">44</span><span class="sg">+</span><span class="code">        let result = try await runAsync(args, in: repoURL)</span></div>
+            <div class="dline add"><span class="ln"></span><span class="ln">45</span><span class="sg">+</span><span class="code">        guard result.exitCode == 0 else {</span></div>
+            <div class="dline add"><span class="ln"></span><span class="ln">46</span><span class="sg">+</span><span class="code">            throw GitError.commandFailed(result.stderr)</span></div>
+            <div class="dline add"><span class="ln"></span><span class="ln">47</span><span class="sg">+</span><span class="code">        }</span></div>
+            <div class="dline add"><span class="ln"></span><span class="ln">48</span><span class="sg">+</span><span class="code">        return StatusParser.parse(result.stdout)</span></div>
+            <div class="dline"><span class="ln">45</span><span class="ln">49</span><span class="sg"> </span><span class="code">    }</span></div>
+            <div class="hunk-bar">
+              <span>@@ -108,5 +114,9 @@ extension GitRunner</span>
+              <div class="hunk-btns">
+                <button class="hunk-btn" type="button">Indexer ce bloc</button>
+                <button class="hunk-btn" type="button">Écarter</button>
+              </div>
+            </div>
+            <div class="dline"><span class="ln">108</span><span class="ln">114</span><span class="sg"> </span><span class="code">    func fetch(in repoURL: URL) async throws {</span></div>
+            <div class="dline del"><span class="ln">109</span><span class="ln"></span><span class="sg">−</span><span class="code">        _ = try runSync(["fetch"], in: repoURL)</span></div>
+            <div class="dline add"><span class="ln"></span><span class="ln">115</span><span class="sg">+</span><span class="code">        let res = try await runAsync(["fetch", "--prune", "origin"], in: repoURL)</span></div>
+            <div class="dline add"><span class="ln"></span><span class="ln">116</span><span class="sg">+</span><span class="code">        if res.exitCode != 0 { throw GitError.network(res.stderr) }</span></div>
+            <div class="dline"><span class="ln">110</span><span class="ln">117</span><span class="sg"> </span><span class="code">    }</span></div>
+          </div>
+
+          <div class="diff-body" id="diffSplit" style="display:none">
+            <div class="hunk-bar"><span>@@ -42,10 +42,16 @@ final class GitRunner (côte à côte)</span></div>
+            <div class="split-grid">
+              <div class="split-col">
+                <div class="sline"><span class="ln">42</span><span class="sg"> </span><span class="code">func status(for repoURL: URL) async throws -&gt; RepoStatus {</span></div>
+                <div class="sline del"><span class="ln">43</span><span class="sg">−</span><span class="code">    let output = try runSync(["status", "--porcelain"], in: repoURL)</span></div>
+                <div class="sline del"><span class="ln">44</span><span class="sg">−</span><span class="code">    return parseLegacyStatus(output)</span></div>
+                <div class="sline empty"><span class="ln"></span><span class="sg"></span><span class="code"></span></div>
+                <div class="sline empty"><span class="ln"></span><span class="sg"></span><span class="code"></span></div>
+                <div class="sline empty"><span class="ln"></span><span class="sg"></span><span class="code"></span></div>
+                <div class="sline empty"><span class="ln"></span><span class="sg"></span><span class="code"></span></div>
+                <div class="sline"><span class="ln">45</span><span class="sg"> </span><span class="code">}</span></div>
+              </div>
+              <div class="split-col">
+                <div class="sline"><span class="ln">42</span><span class="sg"> </span><span class="code">func status(for repoURL: URL) async throws -&gt; RepoStatus {</span></div>
+                <div class="sline add"><span class="ln">43</span><span class="sg">+</span><span class="code">    let args = ["status", "--porcelain=v2", "--branch", "-uall"]</span></div>
+                <div class="sline add"><span class="ln">44</span><span class="sg">+</span><span class="code">    let result = try await runAsync(args, in: repoURL)</span></div>
+                <div class="sline add"><span class="ln">45</span><span class="sg">+</span><span class="code">    guard result.exitCode == 0 else {</span></div>
+                <div class="sline add"><span class="ln">46</span><span class="sg">+</span><span class="code">        throw GitError.commandFailed(result.stderr)</span></div>
+                <div class="sline add"><span class="ln">47</span><span class="sg">+</span><span class="code">    }</span></div>
+                <div class="sline add"><span class="ln">48</span><span class="sg">+</span><span class="code">    return StatusParser.parse(result.stdout)</span></div>
+                <div class="sline"><span class="ln">49</span><span class="sg"> </span><span class="code">}</span></div>
+              </div>
+            </div>
+          </div>
+
+          <footer class="statusbar">
+            <span><i class="dot"></i>origin/main à jour (fetch il y a 4 min)</span>
+            <span class="num">2 commits en avance</span>
+            <span class="status-right">
+              <span><i class="dot acc"></i>MCP actif · 1 agent connecté</span>
+              <span class="mono">UTF-8</span>
+              <span class="mono">git 2.47.1</span>
+            </span>
+          </footer>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ÉCRAN 2 : HISTORIQUE & BRANCHES ==================== -->
+  <section class="screen" id="s2">
+    <p class="screen-caption">Journal des commits, détail du commit sélectionné et bulle flottante de gestion des branches (créer, changer, fusionner).</p>
+    <div class="win">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="lights"><i></i><i></i><i></i></div>
+          <div class="brand"><span class="m">m</span>GIT</div>
+        </div>
+        <div class="topbar-right">
+          <button class="pill-btn" type="button">
+            <span class="repo-ico">mB</span>
+            <span class="pill-meta"><span class="pill-label">Dépôt courant</span><span class="pill-val">mBACKUP <span class="chev">▾</span></span></span>
+          </button>
+          <button class="pill-btn active" type="button">
+            <span class="pill-meta"><span class="pill-label">Branche courante</span><span class="pill-val mono">main <span class="chev">▴</span></span></span>
+          </button>
+          <button class="sync-btn" type="button"><span>Actualiser</span><span class="sync-sub">Fetch</span></button>
+          <div class="icon-group">
+            <button class="ico-btn" type="button">PR</button>
+            <button class="ico-btn" type="button">&gt;_</button>
+            <button class="ico-btn" type="button">⚙</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Popover flottant Branches -->
+      <div class="popover-branch">
+        <div class="filter-input">⌕ Filtrer ou créer une branche…</div>
+        <div class="pop-title">Branche par défaut</div>
+        <div class="branch-item on"><span class="mono">main</span><span class="tag-ok">Actuelle</span></div>
+        <div class="pop-title">Autres branches (3)</div>
+        <div class="branch-item"><span class="mono">feat/mcp-bridge</span><span class="num" style="font-size:11px;color:var(--t2)">il y a 2 h</span></div>
+        <div class="branch-item"><span class="mono">fix/diff-utf8</span><span class="num" style="font-size:11px;color:var(--t2)">hier</span></div>
+        <div class="branch-item"><span class="mono">chore/notarize-v2</span><span class="num" style="font-size:11px;color:var(--t2)">il y a 5 j</span></div>
+        <div style="display:flex;gap:6px;padding-top:6px;border-top:.5px solid var(--sep)">
+          <button class="btn-pri" style="flex:1;height:32px;font-size:12px" type="button">Nouvelle branche</button>
+          <button class="btn-sec" type="button">Fusionner…</button>
+        </div>
+      </div>
+
+      <div class="body-grid">
+        <aside class="sidebar">
+          <div class="side-tabs">
+            <button class="side-tab" type="button">Modifications <span class="count-badge">4</span></button>
+            <button class="side-tab on" type="button">Historique</button>
+          </div>
+          <div class="filter-bar"><div class="filter-input">⌕ Rechercher un commit…</div></div>
+          <div class="file-list">
+            <div class="commit-row selected">
+              <div class="commit-msg">Corriger le calcul des lignes modifiées sur les binaires</div>
+              <div class="commit-meta"><span>Stéphan · il y a 18 min</span><span class="mono">a4f91c2</span></div>
+            </div>
+            <div class="commit-row">
+              <div class="commit-msg">Ajouter le pont MCP Unix socket</div>
+              <div class="commit-meta"><span>Stéphan · il y a 2 h</span><span class="mono">7e20b8d</span></div>
+            </div>
+            <div class="commit-row">
+              <div class="commit-msg">Intégrer les quatre langues (fr, en, es, it)</div>
+              <div class="commit-meta"><span>Stéphan · hier</span><span class="mono">1c8d04a</span></div>
+            </div>
+            <div class="commit-row">
+              <div class="commit-msg">Ajouter le watcher FSEvents sur le dépôt actif</div>
+              <div class="commit-meta"><span>Stéphan · il y a 2 j</span><span class="mono">5a10e9c</span></div>
+            </div>
+            <div class="commit-row">
+              <div class="commit-msg">Initialiser la structure SwiftUI Flat Mat</div>
+              <div class="commit-meta"><span>Stéphan · il y a 3 j</span><span class="mono">9b31e5f</span></div>
+            </div>
+          </div>
+        </aside>
+
+        <main class="main-card">
+          <div class="commit-detail-head">
+            <div class="commit-detail-title">Corriger le calcul des lignes modifiées sur les binaires</div>
+            <div class="commit-detail-meta">
+              <span class="avatar">S</span>
+              <span>Stéphan</span>
+              <span>il y a 18 minutes</span>
+              <span class="tag-neu mono">a4f91c2</span>
+              <span class="tag-ok num">+19</span>
+              <span class="tag-err num">−4</span>
+              <span style="margin-left:auto;display:flex;gap:6px">
+                <button class="btn-sec" type="button">Copier le SHA</button>
+                <button class="btn-sec" type="button">Annuler (Revert)</button>
+              </span>
+            </div>
+          </div>
+          <div class="diff-body">
+            <div class="hunk-bar"><span>Sources/DiffParser.swift · @@ -18,6 +18,12 @@</span></div>
+            <div class="dline"><span class="ln">18</span><span class="ln">18</span><span class="sg"> </span><span class="code">    static func parse(rawDiff: String) -&gt; FileDiff {</span></div>
+            <div class="dline add"><span class="ln"></span><span class="ln">19</span><span class="sg">+</span><span class="code">        if rawDiff.contains("Binary files ") {</span></div>
+            <div class="dline add"><span class="ln"></span><span class="ln">20</span><span class="sg">+</span><span class="code">            return FileDiff(isBinary: true, hunks: [])</span></div>
+            <div class="dline add"><span class="ln"></span><span class="ln">21</span><span class="sg">+</span><span class="code">        }</span></div>
+            <div class="dline"><span class="ln">19</span><span class="ln">22</span><span class="sg"> </span><span class="code">        return parseHunks(rawDiff)</span></div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ÉCRAN 3 : DÉPÔTS & CLONAGE ==================== -->
+  <section class="screen" id="s3">
+    <p class="screen-caption">Feuille flottante Flat Mat (rayon 26) sur voile sombre/sable : gestion des dépôts locaux, scan automatique d'un dossier et clonage GitHub.</p>
+    <div class="win">
+      <header class="topbar">
+        <div class="topbar-left"><div class="lights"><i></i><i></i><i></i></div><div class="brand"><span class="m">m</span>GIT</div></div>
+        <div class="topbar-right">
+          <button class="pill-btn active" type="button"><span class="repo-ico">mB</span><span class="pill-meta"><span class="pill-label">Dépôt courant</span><span class="pill-val">mBACKUP</span></span></button>
+        </div>
+      </header>
+      <div class="body-grid"><aside class="sidebar"></aside><main class="main-card"></main></div>
+
+      <div class="scrim">
+        <div class="sheet">
+          <div class="sheet-head">
+            <div>
+              <div class="sheet-title">Dépôts</div>
+              <div class="sheet-sub">Basculer de dépôt, scanner un dossier local ou cloner depuis GitHub.</div>
+            </div>
+            <span class="seg-mini">
+              <button class="on" type="button">Locaux (5)</button>
+              <button type="button">Cloner GitHub</button>
+              <button type="button">Nouveau</button>
+            </span>
+          </div>
+
+          <div class="filter-input" style="height:34px">⌕ Rechercher un dépôt par nom ou chemin…</div>
+
+          <div class="repo-grid">
+            <div class="repo-card selected">
+              <span class="repo-card-ico">mB</span>
+              <div>
+                <div style="font-weight:600">mBACKUP <span class="tag-neu mono" style="margin-left:6px">main</span></div>
+                <div class="mono" style="font-size:11px;color:var(--t2)">/Volumes/OWC 6To/TAF/DEV/APPLICATIONS/mBACKUP</div>
+              </div>
+              <span class="tag-warn num">4 modifiés</span>
+              <span class="tag-acc num">↑ 2</span>
+            </div>
+            <div class="repo-card">
+              <span class="repo-card-ico lav">mH</span>
+              <div>
+                <div style="font-weight:600">mHUB <span class="tag-neu mono" style="margin-left:6px">main</span></div>
+                <div class="mono" style="font-size:11px;color:var(--t2)">/Volumes/OWC 6To/TAF/DEV/APPLICATIONS/mHUB</div>
+              </div>
+              <span class="tag-ok">Propre</span>
+              <span class="tag-neu">À jour</span>
+            </div>
+            <div class="repo-card">
+              <span class="repo-card-ico ok">SC</span>
+              <div>
+                <div style="font-weight:600">SOCiALS <span class="tag-neu mono" style="margin-left:6px">main</span></div>
+                <div class="mono" style="font-size:11px;color:var(--t2)">/Volumes/OWC 6To/TAF/DEV/APPLICATIONS/SOCiALS</div>
+              </div>
+              <span class="tag-warn num">1 modifié</span>
+              <span class="tag-neu">À jour</span>
+            </div>
+            <div class="repo-card">
+              <span class="repo-card-ico">mF</span>
+              <div>
+                <div style="font-weight:600">mFRAMES <span class="tag-neu mono" style="margin-left:6px">v4-ui</span></div>
+                <div class="mono" style="font-size:11px;color:var(--t2)">/Volumes/OWC 6To/TAF/DEV/APPLICATIONS/mFRAMES</div>
+              </div>
+              <span class="tag-ok">Propre</span>
+              <span class="tag-acc num">↓ 1</span>
+            </div>
+          </div>
+
+          <div class="sheet-foot">
+            <div style="display:flex;gap:8px">
+              <button class="btn-sec" type="button">Ajouter un dossier…</button>
+              <button class="btn-sec" type="button">Scanner APPLICATIONS…</button>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn-sec" type="button">Fermer</button>
+              <button class="btn-pri" style="height:32px;border-radius:999px" type="button">Ouvrir mBACKUP</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ÉCRAN 4 : PULL REQUESTS ==================== -->
+  <section class="screen" id="s4">
+    <p class="screen-caption">Vue Pull Requests reliée à GitHub (via gh CLI authentifié) : liste des PR, état des vérifications, bascule locale sur la branche et création rapide.</p>
+    <div class="win">
+      <header class="topbar">
+        <div class="topbar-left"><div class="lights"><i></i><i></i><i></i></div><div class="brand"><span class="m">m</span>GIT</div></div>
+        <div class="topbar-right">
+          <button class="pill-btn" type="button"><span class="repo-ico">mB</span><span class="pill-meta"><span class="pill-label">Dépôt courant</span><span class="pill-val">mBACKUP <span class="chev">▾</span></span></span></button>
+          <button class="pill-btn" type="button"><span class="pill-meta"><span class="pill-label">Branche courante</span><span class="pill-val mono">feat/mcp-bridge <span class="chev">▾</span></span></span></button>
+          <button class="sync-btn" type="button"><span>Nouvelle PR</span></button>
+          <div class="icon-group">
+            <button class="ico-btn active" type="button">PR</button>
+            <button class="ico-btn" type="button">&gt;_</button>
+            <button class="ico-btn" type="button">⚙</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="body-grid">
+        <aside class="sidebar">
+          <div style="padding:12px 12px 6px;display:flex;justify-content:space-between;align-items:center">
+            <span style="font-weight:700;font-size:13.5px">Pull Requests</span>
+            <span class="tag-acc num">2 ouvertes</span>
+          </div>
+          <div class="filter-bar"><div class="filter-input">⌕ Filtrer les PR…</div></div>
+          <div class="file-list">
+            <div class="pr-row selected">
+              <div class="pr-title">Ajouter le pont MCP pour pilotage par agent IA</div>
+              <div class="pr-meta"><span class="mono">#42</span><span class="tag-ok">Checks OK</span><span>feat/mcp-bridge → main</span></div>
+            </div>
+            <div class="pr-row">
+              <div class="pr-title">Traduction espagnole et italienne de la fenêtre Réglages</div>
+              <div class="pr-meta"><span class="mono">#41</span><span class="tag-warn">En attente</span><span>i18n/settings → main</span></div>
+            </div>
+          </div>
+        </aside>
+
+        <main class="main-card">
+          <div class="commit-detail-head">
+            <div style="display:flex;align-items:center;gap:10px">
+              <span class="tag-ok">Ouverte</span>
+              <span class="commit-detail-title">Ajouter le pont MCP pour pilotage par agent IA</span>
+              <span class="mono" style="color:var(--t2)">#42</span>
+            </div>
+            <div class="commit-detail-meta">
+              <span class="avatar">S</span>
+              <span>starbudweiser veut fusionner 3 commits de <span class="mono">feat/mcp-bridge</span> dans <span class="mono">main</span></span>
+            </div>
+          </div>
+          <div class="pr-body">
+            <div class="info-box">
+              <div style="font-weight:600;font-size:13px">Description</div>
+              <div style="color:var(--t2);font-size:12.5px;line-height:1.5">
+                Ajoute le binaire compagnon <span class="mono">mgit-mcp</span> (JSON-RPC 2.0 sur stdio) et le serveur Unix socket interne pour permettre à un agent IA d'inspecter le statut, préparer un commit et ouvrir un diff dans la fenêtre.
+              </div>
+            </div>
+            <div class="info-box">
+              <div style="font-weight:600;font-size:13px">Vérifications (2/2)</div>
+              <div class="check-row"><span>Build Swift &amp; tests unitaires</span><span class="tag-ok">Réussi · 18 s</span></div>
+              <div class="check-row"><span>Vérification des traductions (fr, en, es, it)</span><span class="tag-ok">Réussi · 2 s</span></div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn-pri" type="button">Basculer sur feat/mcp-bridge</button>
+              <button class="btn-sec" type="button">Voir sur GitHub ↗</button>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ÉCRAN 5 : RÉGLAGES & MCP ==================== -->
+  <section class="screen" id="s5">
+    <p class="screen-caption">Fenêtre de réglages Flat Mat (620 px) avec onglets cliquables, incluant la configuration et la sécurité du serveur MCP pour agents IA.</p>
+    <div class="settings-wrap">
+      <div class="settings-win">
+        <div class="settings-head">
+          <div class="lights"><i></i><i></i><i></i></div>
+          <div class="settings-tabs" id="settingsTabs">
+            <button class="stab" data-st="gen" type="button"><span class="stab-ico">◎</span>Général</button>
+            <button class="stab" data-st="git" type="button"><span class="stab-ico">⎇</span>Git</button>
+            <button class="stab on" data-st="mcp" type="button"><span class="stab-ico">⚡</span>CLI &amp; MCP</button>
+            <button class="stab" data-st="upd" type="button"><span class="stab-ico">↻</span>Mises à jour</button>
+          </div>
+        </div>
+
+        <div class="settings-body">
+          <!-- Onglet CLI & MCP -->
+          <div class="spane on" id="st-mcp">
+            <div>
+              <div class="sgroup-title">Pilotage CLI (mgit)</div>
+              <div class="sgroup">
+                <div class="srow">
+                  <div>
+                    <div>Commande globale <span class="mono">mgit</span></div>
+                    <div class="srow-sub mono">/usr/local/bin/mgit → mGIT.app/Contents/MacOS/mgit</div>
+                  </div>
+                  <button class="btn-sec" type="button">Installer dans le PATH</button>
+                </div>
+                <div class="srow">
+                  <div>
+                    <div>Exemples rapides</div>
+                    <div class="srow-sub mono">mgit status --json · mgit open . · mgit commit -m "…" · mgit mcp</div>
+                  </div>
+                  <span class="tag-ok">Prêt</span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="sgroup-title">Serveur MCP local (agents IA)</div>
+              <div class="sgroup">
+                <div class="srow">
+                  <div>
+                    <div>Activer le pont MCP / CLI temps réel</div>
+                    <div class="srow-sub mono">~/Library/Application Support/mGIT/mgit.sock</div>
+                  </div>
+                  <span class="toggle on"></span>
+                </div>
+                <div class="srow">
+                  <div>
+                    <div>Confirmer avant push ou action destructrice</div>
+                    <div class="srow-sub">Demande un clic dans mGIT avant push, discard ou suppression de branche.</div>
+                  </div>
+                  <span class="toggle on"></span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="sgroup-title">Configuration MCP (Antigravity / Claude / Gemini)</div>
+              <div class="code-snippet mono">{
+  "mcpServers": {
+    "mgit": {
+      "command": "/Users/stephan/Applications/Applications Personnelles/mGIT.app/Contents/MacOS/mgit-cli",
+      "args": ["mcp"]
+    }
+  }
+}</div>
+              <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
+                <button class="btn-sec" type="button">Journal des appels (14)</button>
+                <button class="btn-pri" style="height:30px;border-radius:999px;font-size:12px" type="button">Copier la configuration</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Onglet Général -->
+          <div class="spane" id="st-gen">
+            <div>
+              <div class="sgroup-title">Apparence</div>
+              <div class="sgroup">
+                <div class="srow">
+                  <div>Thème</div>
+                  <span class="seg-mini"><button type="button">Clair sable</button><button class="on" type="button">Sombre</button><button type="button">Auto</button></span>
+                </div>
+                <div class="srow">
+                  <div>Langue</div>
+                  <button class="btn-sec" type="button">Système (Français) ▾</button>
+                </div>
+                <div class="srow">
+                  <div>Éditeur externe</div>
+                  <button class="btn-sec" type="button">Cursor / Antigravity ▾</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Onglet Git -->
+          <div class="spane" id="st-git">
+            <div>
+              <div class="sgroup-title">Identité Git globale</div>
+              <div class="sgroup">
+                <div class="srow"><div>Nom</div><span class="mono" style="color:var(--t2)">Stéphan</span></div>
+                <div class="srow"><div>Adresse e-mail</div><span class="mono" style="color:var(--t2)">starbudweiser@users.noreply.github.com</span></div>
+                <div class="srow"><div>Compte GitHub (gh)</div><span class="tag-ok">starbudweiser · Connecté</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Onglet Mises à jour -->
+          <div class="spane" id="st-upd">
+            <div>
+              <div class="sgroup-title">Mises à jour automatiques</div>
+              <div class="sgroup">
+                <div class="srow">
+                  <div>Installer automatiquement les mises à jour</div>
+                  <span class="toggle on"></span>
+                </div>
+                <div class="srow">
+                  <div>Version actuelle <span class="mono" style="color:var(--t2)">1.0.0 (1)</span></div>
+                  <button class="btn-sec" type="button">Rechercher maintenant</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ÉCRAN 6 : ACCUEIL & À PROPOS ==================== -->
+  <section class="screen" id="s6">
+    <p class="screen-caption">Premier lancement sans dépôt (Flat Mat) et fenêtre « À propos » conforme au modèle Socle (356 px, lien Soutenir le projet).</p>
+    <div class="duo-wrap">
+      <div class="welcome-win">
+        <div class="welcome-side">
+          <div class="lights"><i></i><i></i><i></i></div>
+          <div class="dashed-empty">Vos dépôts Git apparaîtront ici.</div>
+          <button class="btn-sec" style="width:100%" type="button">+ Ajouter un dépôt…</button>
+        </div>
+        <div class="welcome-main">
+          <div class="app-icon-84">mG</div>
+          <div class="welcome-title"><span class="m">m</span>GIT</div>
+          <div class="welcome-sub">Client Git personnel pour macOS, rapide, lisible et pilotable par agent IA via MCP.</div>
+          <button class="btn-pri" style="border-radius:999px;padding:0 20px" type="button">Ajouter un dépôt local</button>
+          <div style="font-size:11px;font-weight:600;color:var(--t2);margin-top:6px">OU DÉMARRER RAPIDEMENT</div>
+          <div class="quick-cards">
+            <div class="qcard"><span class="qcard-ico">↓</span><span>Cloner GitHub</span></div>
+            <div class="qcard"><span class="qcard-ico">⌕</span><span>Scanner un dossier</span></div>
+            <div class="qcard"><span class="qcard-ico">+</span><span>Nouveau dépôt</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="about-win">
+        <div class="about-bar"><span class="close-dot"></span></div>
+        <div class="about-body">
+          <div class="app-icon-84">mG</div>
+          <div class="about-name"><span class="m">m</span>GIT</div>
+          <div class="about-ver">Version 1.0.0 (1)</div>
+          <div class="about-txt">Client Git personnel pour macOS avec serveur MCP intégré.</div>
+          <div class="about-txt" style="font-weight:700">Starbudweiser &amp; Gemini (Google)</div>
+          <div class="about-txt">Licence MIT. © 2026 Starbudweiser.</div>
+          <div class="about-muted">Fourni en l'état, sans garantie. Fait partie du DESKTOP MAC TOOLKIT.</div>
+          <div class="about-muted">Inspiré de GitHub Desktop, sans lien avec GitHub, Inc.</div>
+          <a class="about-support" href="https://github.com/sponsors/starbudweiser">♥ Soutenir le projet</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const root = document.getElementById('root');
+function showScreen(n) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's' + n));
+  document.querySelectorAll('#screenTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === String(n)));
+}
+document.querySelectorAll('#screenTabs button').forEach(b => b.onclick = () => showScreen(b.dataset.s));
+document.querySelectorAll('#themeSeg button').forEach(b => b.onclick = () => {
+  root.dataset.th = b.dataset.th;
+  document.querySelectorAll('#themeSeg button').forEach(x => x.classList.toggle('on', x === b));
+});
+document.querySelectorAll('#diffModeSeg button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#diffModeSeg button').forEach(x => x.classList.toggle('on', x === b));
+  const split = b.dataset.mode === 'split';
+  document.getElementById('diffUnified').style.display = split ? 'none' : '';
+  document.getElementById('diffSplit').style.display = split ? '' : 'none';
+});
+document.querySelectorAll('#settingsTabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#settingsTabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.spane').forEach(p => p.classList.toggle('on', p.id === 'st-' + b.dataset.st));
+});
+const qs = new URLSearchParams(location.search).get('s');
+if (qs) showScreen(qs);
+</script>
+</body>
+</html>

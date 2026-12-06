@@ -1,0 +1,50 @@
+# mGIT
+
+Personal Git client for macOS with a CLI (`mgit`) and a built-in MCP server (`mgit mcp`) for AI agents.
+
+## About
+
+- **Authors:** Starbudweiser & Gemini (Google)
+- **Collection:** DESKTOP MAC TOOLKIT
+- **License:** MIT. © 2026 Starbudweiser.
+- **Disclaimer:** Provided as is, without warranty.
+- **Origin:** Inspired by GitHub Desktop, not affiliated with GitHub, Inc.
+- Also accessible from the app menu: **About mGIT**.
+
+## Features
+
+- Native macOS SwiftUI / AppKit interface in Flat Mat design (pastel palette, sandy-orange accent, Dark and Sand Light themes).
+- Four languages: French, English, Spanish, Italian.
+- Repository management (local folders, folder scan, GitHub clone, new repository).
+- Changes list with per-file and per-hunk staging/discard, unified and side-by-side diff viewer, commit, amend, undo last commit, and stash.
+- Commit history viewer, branch creation/checkout/merge/delete, and GitHub Pull Requests via `gh`.
+- Companion CLI (`mgit`) with `--json` output and real-time sync to the open window over a local Unix socket (`mgit.sock`).
+- Built-in MCP server (`mgit mcp`) over `stdio` (JSON-RPC 2.0) with configurable confirmation guard for push and destructive actions.
+- Automatic updates from GitHub releases with Developer ID signature verification.
+
+## CLI and MCP
+
+```sh
+mgit status --json
+mgit diff Sources/GitRunner.swift
+mgit stage --all
+mgit commit -m "Add parser"
+mgit ui changes --file Sources/GitRunner.swift
+```
+
+MCP configuration:
+
+```json
+{
+  "mcpServers": {
+    "mgit": {
+      "command": "/Users/stephan/Applications/Applications Personnelles/mGIT.app/Contents/MacOS/mgit-cli",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+## Support / Soutenir
+
+- [GitHub Sponsors — starbudweiser](https://github.com/sponsors/starbudweiser)

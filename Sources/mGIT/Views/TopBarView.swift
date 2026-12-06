@@ -1,0 +1,179 @@
+import SwiftUI
+import mGITCore
+
+struct TopBarView: View {
+    @ObservedObject var state: AppState
+    let openSettings: () -> Void
+
+    private var syncLabel: String {
+        if state.status.upstream == nil { return L.t("topbar.publish") }
+        if state.status.behind > 0 && state.status.ahead == 0 { return L.t("topbar.pull") }
+        if state.status.ahead > 0 { return L.t("topbar.push") }
+        return L.t("topbar.fetch")
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            // Colonne gauche : exactement 320 px, alignée sur la barre latérale
+            HStack(spacing: 10) {
+                Spacer().frame(width: 68) // espace réservé aux boutons de fenêtre macOS
+                Theme.brandedAppName(size: 15, weight: .bold)
+                Spacer()
+            }
+            .frame(width: 320, height: 48)
+
+            // Colonne droite : pastilles alignées sur le bord gauche de la zone principale
+            HStack(spacing: 10) {
+                Button {
+                    state.showRepositoriesSheet.toggle()
+                } label: {
+                    HStack(spacing: 8) {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(Theme.accent)
+                            .frame(width: 22, height: 22)
+                            .overlay(
+                                Text(state.currentRepo?.monogram ?? "mG")
+                                    .font(.system(size: 10.5, weight: .bold))
+                                    .foregroundColor(Theme.onAccent)
+                            )
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(L.t("topbar.repo"))
+                                .font(.system(size: 10.5, weight: .medium))
+                                .foregroundColor(Theme.textSecondary)
+                            HStack(spacing: 4) {
+                                Text(state.currentRepo?.name ?? L.t("topbar.no_repo"))
+                                    .font(.system(size: 12.5, weight: .semibold))
+                                    .foregroundColor(Theme.text)
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
+                                Image(systemName: "chevron.down")
+                                    .font(.system(size: 9, weight: .semibold))
+                                    .foregroundColor(Theme.textSecondary)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 36)
+                    .background(Capsule().fill(state.showRepositoriesSheet ? Theme.selected : Theme.panel))
+                    .overlay(Capsule().strokeBorder(Theme.separator, lineWidth: 0.5))
+                }
+                .buttonStyle(.plain)
+
+                if state.currentRepo != nil {
+                    Button {
+                        state.showBranchesPopover.toggle()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(L.t("topbar.branch"))
+                                .font(.system(size: 10.5, weight: .medium))
+                                .foregroundColor(Theme.textSecondary)
+                            HStack(spacing: 4) {
+                                Text(state.status.branch)
+                                    .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
+                                    .foregroundColor(Theme.text)
+                                    .lineLimit(1)
+                                Image(systemName: state.showBranchesPopover ? "chevron.up" : "chevron.down")
+                                    .font(.system(size: 9, weight: .semibold))
+                                    .foregroundColor(Theme.textSecondary)
+                            }
+                        }
+                        .padding(.horizontal, 12)
+                        .frame(height: 36)
+                        .background(Capsule().fill(state.showBranchesPopover ? Theme.selected : Theme.panel))
+                        .overlay(Capsule().strokeBorder(Theme.separator, lineWidth: 0.5))
+                    }
+                    .buttonStyle(.plain)
+                    .popover(isPresented: $state.showBranchesPopover, arrowEdge: .bottom) {
+                        BranchesPopoverView(state: state)
+                    }
+                }
+
+                Spacer()
+
+                if state.currentRepo != nil {
+                    Button {
+                        Task { await state.syncRemote() }
+                    } label: {
+                        HStack(spacing: 8) {
+                            if state.isBusy {
+                                ProgressView().controlSize(.small)
+                            }
+                            Text(syncLabel)
+                                .font(.system(size: 12.5, weight: .semibold))
+                            if state.status.upstream != nil {
+                                Text("↑ \(state.status.ahead) · ↓ \(state.status.behind)")
+                                    .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                                    .opacity(0.82)
+                            }
+                        }
+                        .foregroundColor(Theme.onAccent)
+                        .padding(.horizontal, 14)
+                        .frame(height: 36)
+                        .background(Capsule().fill(Theme.accent))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(state.isBusy)
+                }
+
+                HStack(spacing: 6) {
+                    CircleIconButton(
+                        title: "PR",
+                        tooltip: L.t("topbar.prs"),
+                        isActive: state.paneMode == .pullRequests
+                    ) {
+                        if state.paneMode == .pullRequests {
+                            state.paneMode = .changes
+                        } else {
+                            state.paneMode = .pullRequests
+                            Task { await state.loadPullRequests() }
+                        }
+                    }
+
+                    CircleIconButton(
+                        title: ">_",
+                        tooltip: L.t("topbar.terminal"),
+                        isActive: false
+                    ) {
+                        state.openInTerminal()
+                    }
+
+                    CircleIconButton(
+                        systemName: "slider.horizontal.3",
+                        tooltip: L.t("topbar.settings"),
+                        isActive: false,
+                        action: openSettings
+                    )
+                }
+            }
+            .frame(height: 48)
+        }
+    }
+}
+
+private struct CircleIconButton: View {
+    var title: String? = nil
+    var systemName: String? = nil
+    let tooltip: String
+    let isActive: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Group {
+                if let systemName {
+                    Image(systemName: systemName)
+                        .font(.system(size: 13.5, weight: .medium))
+                } else if let title {
+                    Text(title)
+                        .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
+                }
+            }
+            .foregroundColor(isActive ? Theme.accentText : Theme.textSecondary)
+            .frame(width: 34, height: 34)
+            .background(Circle().fill(isActive ? Theme.accentBg : Theme.panel))
+            .overlay(Circle().strokeBorder(isActive ? Color.clear : Theme.separator, lineWidth: 0.5))
+        }
+        .buttonStyle(.plain)
+        .help(tooltip)
+    }
+}

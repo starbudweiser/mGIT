@@ -1,0 +1,115 @@
+import XCTest
+@testable import mGITCore
+@testable import mGIT
+
+final class mGITTests: XCTestCase {
+    func testStatusParserPorcelainV2() {
+        let sample = """
+        # branch.oid 1234567890abcdef
+        # branch.head main
+        # branch.upstream origin/main
+        # branch.ab +2 -1
+        1 .M N... 100644 100644 100644 aaa bbb Sources/GitRunner.swift
+        1 A. N... 000000 100644 100644 000 ccc Sources/NewFile.swift
+        ? README.md
+        """
+        let stats: [String: (Int, Int)] = [
+            "Sources/GitRunner.swift": (14, 3),
+            "Sources/NewFile.swift": (42, 0)
+        ]
+        let status = StatusParser.parse(sample, numstats: stats)
+        XCTAssertEqual(status.branch, "main")
+        XCTAssertEqual(status.upstream, "origin/main")
+        XCTAssertEqual(status.ahead, 2)
+        XCTAssertEqual(status.behind, 1)
+        XCTAssertEqual(status.changes.count, 3)
+
+        XCTAssertEqual(status.changes[0].kind, .modified)
+        XCTAssertFalse(status.changes[0].isStaged)
+        XCTAssertEqual(status.changes[0].additions, 14)
+        XCTAssertEqual(status.changes[0].deletions, 3)
+
+        XCTAssertEqual(status.changes[1].kind, .added)
+        XCTAssertTrue(status.changes[1].isStaged)
+
+        XCTAssertEqual(status.changes[2].kind, .untracked)
+        XCTAssertEqual(status.changes[2].path, "README.md")
+    }
+
+    func testDiffParserUnifiedSplitAndPatch() {
+        let raw = """
+        diff --git a/Hello.swift b/Hello.swift
+        index 111..222 100644
+        --- a/Hello.swift
+        +++ b/Hello.swift
+        @@ -1,3 +1,4 @@
+         let a = 1
+        -let b = 2
+        +let b = 3
+        +let c = 4
+         print(a)
+        """
+        let diff = DiffParser.parse(path: "Hello.swift", rawDiff: raw)
+        XCTAssertFalse(diff.isBinary)
+        XCTAssertEqual(diff.additions, 2)
+        XCTAssertEqual(diff.deletions, 1)
+        XCTAssertEqual(diff.hunks.count, 1)
+
+        let rows = DiffParser.splitRows(for: diff.hunks[0])
+        XCTAssertEqual(rows.count, 4)
+        XCTAssertEqual(rows[1].left?.kind, .deletion)
+        XCTAssertEqual(rows[1].right?.kind, .addition)
+        XCTAssertNil(rows[2].left)
+        XCTAssertEqual(rows[2].right?.kind, .addition)
+
+        let patch = DiffParser.patch(for: diff, hunk: diff.hunks[0])
+        XCTAssertTrue(patch.contains("@@ -1,3 +1,4 @@"))
+        XCTAssertTrue(patch.contains("+let c = 4"))
+    }
+
+    func testLocalizationKeysCompleteAcrossFourLanguages() {
+        guard let frKeys = L.tables["fr"].map({ Set($0.keys) }) else {
+            XCTFail("Table fr absente")
+            return
+        }
+        XCTAssertTrue(frKeys.contains("about.support"))
+        XCTAssertTrue(frKeys.contains("upd.auto"))
+        XCTAssertTrue(frKeys.contains("mcp.enable"))
+
+        for code in ["en", "es", "it"] {
+            guard let keys = L.tables[code].map({ Set($0.keys) }) else {
+                XCTFail("Table \(code) absente")
+                continue
+            }
+            XCTAssertEqual(keys, frKeys, "Clés différentes entre fr et \(code)")
+        }
+    }
+
+    func testGitServiceEndToEndOnTempRepo() async throws {
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mgit-test-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: tmp) }
+
+        let git = GitService.shared
+        try await git.initRepository(at: tmp)
+        _ = try await GitRunner.shared.runGit(["config", "user.name", "Test User"], in: tmp)
+        _ = try await GitRunner.shared.runGit(["config", "user.email", "test@example.com"], in: tmp)
+
+        let fileURL = tmp.appendingPathComponent("notes.txt")
+        try "ligne 1\n".write(to: fileURL, atomically: true, encoding: .utf8)
+
+        let st1 = try await git.status(in: tmp)
+        XCTAssertEqual(st1.changes.count, 1)
+        XCTAssertEqual(st1.changes[0].kind, .untracked)
+
+        try await git.stage(paths: ["notes.txt"], in: tmp)
+        try await git.commit(summary: "Premier commit", in: tmp)
+
+        let commits = try await git.log(limit: 10, in: tmp)
+        XCTAssertEqual(commits.count, 1)
+        XCTAssertEqual(commits[0].subject, "Premier commit")
+
+        try await git.createBranch(named: "feat/test", checkout: true, in: tmp)
+        let branches = try await git.branches(in: tmp)
+        XCTAssertTrue(branches.contains(where: { $0.name == "feat/test" && $0.isCurrent }))
+    }
+}
