@@ -12,15 +12,20 @@ struct TopBarView: View {
         return L.t("topbar.fetch")
     }
 
+    private var isFullWidthMode: Bool {
+        state.currentRepo != nil && state.paneMode == .map
+    }
+
     var body: some View {
         HStack(spacing: 8) {
-            // Colonne gauche : 320 px, alignée sur la barre latérale ; départ du nom à 84 px du bord gauche
+            // Colonne gauche dynamique : 320 px avec panneau latéral, compacte (148 px) en vue Carte pleine largeur
             HStack(spacing: 0) {
                 Spacer().frame(width: 76)
                 Theme.brandedAppName(size: 15, weight: .bold)
                 Spacer()
             }
-            .frame(width: 320, height: 52)
+            .frame(width: isFullWidthMode ? 148 : 320, height: 52)
+            .animation(.spring(response: 0.32, dampingFraction: 0.9), value: isFullWidthMode)
 
             // Colonne droite : pastilles alignées sur le bord gauche de la zone principale
             HStack(spacing: 10) {

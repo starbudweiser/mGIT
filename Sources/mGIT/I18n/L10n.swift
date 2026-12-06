@@ -204,7 +204,8 @@ public enum L {
             "map.action.rebase": "Rebase ici",
             "map.action.merge": "Fusionner",
             "map.action.reset_soft": "Reset (soft)",
-            "map.action.reset_mixed": "Reset (mixed)"
+            "map.action.reset_mixed": "Reset (mixed)",
+            "map.inspector": "Inspecteur"
         ],
         "en": [
             "app.tagline": "Personal Git client for macOS with CLI control and MCP server.",
@@ -362,7 +363,8 @@ public enum L {
             "map.action.rebase": "Rebase here",
             "map.action.merge": "Merge",
             "map.action.reset_soft": "Reset (soft)",
-            "map.action.reset_mixed": "Reset (mixed)"
+            "map.action.reset_mixed": "Reset (mixed)",
+            "map.inspector": "Inspector"
         ],
         "es": [
             "app.tagline": "Cliente Git personal para macOS con control CLI y servidor MCP.",
@@ -520,7 +522,8 @@ public enum L {
             "map.action.rebase": "Rebase aquí",
             "map.action.merge": "Fusionar",
             "map.action.reset_soft": "Reset (soft)",
-            "map.action.reset_mixed": "Reset (mixed)"
+            "map.action.reset_mixed": "Reset (mixed)",
+            "map.inspector": "Inspector"
         ],
         "it": [
             "app.tagline": "Client Git personale per macOS con controllo CLI e server MCP.",
@@ -678,7 +681,8 @@ public enum L {
             "map.action.rebase": "Rebase qui",
             "map.action.merge": "Unisci",
             "map.action.reset_soft": "Reset (soft)",
-            "map.action.reset_mixed": "Reset (mixed)"
+            "map.action.reset_mixed": "Reset (mixed)",
+            "map.inspector": "Ispettore"
         ]
     ]
 }

@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>mGIT — Propositions de panneaux glissants (Flat Mat · Orange sable)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font:13px/1.45 -apple-system,"SF Pro Text",system-ui,sans-serif;
+  background:#0b0b0d;color:#f5f5f7;-webkit-font-smoothing:antialiased;
+}
+.mono{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+
+.page-top{padding:18px 28px 6px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.page-top h1{font-size:20px;font-weight:700}.page-top h1 .m{color:#e8a872}
+.page-top .sub{color:#98989f;font-size:13px}
+
+.nav-row{display:flex;align-items:center;gap:12px;padding:10px 28px 12px;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{
+  background:#232327;color:#f5f5f7;border:1px solid #303035;
+  padding:7px 15px;border-radius:999px;font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;
+}
+.tabs button.on{background:#e8a872;border-color:#e8a872;color:#131316;font-weight:600}
+.seg{display:inline-flex;background:#232327;border:1px solid #303035;border-radius:999px;padding:2px;margin-left:auto}
+.seg button{border:0;background:none;color:#98989f;font:inherit;font-size:12px;padding:5px 14px;border-radius:999px;cursor:pointer;font-weight:500}
+.seg button.on{background:#35353a;color:#f5f5f7}
+
+.stage{padding:0 28px 44px;overflow-x:auto}
+.prop{display:none}.prop.on{display:block}
+.hint{color:#98989f;font-size:12.5px;margin-bottom:12px;max-width:1180px}
+.hint b{color:#e8a872}
+
+/* Tokens Flat Mat · Pastel · Orange sable */
+.root[data-th="sombre"]{
+  --bg:#131316;--sunken:#0c0c0e;--card:#1c1c1f;--panel:#232327;--float:#2c2c31;
+  --ctl:rgba(255,255,255,.08);--ctl-h:rgba(255,255,255,.14);--sel:rgba(255,255,255,.15);
+  --sep:rgba(255,255,255,.09);--scrim:rgba(0,0,0,.32);
+  --t:#f5f5f7;--t2:rgba(235,235,245,.62);--t3:rgba(235,235,245,.38);
+  --acc:#e8a872;--onacc:#131316;--acctext:#f0bb8c;--acc-bg:rgba(232,168,114,.16);
+  --ok:#86e3a8;--ok-bg:rgba(134,227,168,.15);--ok-line:rgba(134,227,168,.10);
+  --warn:#f5cc84;--warn-bg:rgba(245,204,132,.16);
+  --err:#f49797;--err-bg:rgba(244,151,151,.15);--err-line:rgba(244,151,151,.11);
+  --lav:#b4a9f8;--lav-bg:rgba(180,169,248,.16);
+  --m:#e8a872;--sh:0 24px 60px rgba(0,0,0,.48);--sh-f:0 14px 36px rgba(0,0,0,.46);
+}
+.root[data-th="clair"]{
+  --bg:#ece3d0;--sunken:#e6dcc4;--card:#f7f1e3;--panel:#f7f1e3;--float:#fbf7ec;
+  --ctl:#e1d6bd;--ctl-h:#d8cbae;--sel:#dbcdae;
+  --sep:#d6c9ab;--scrim:rgba(43,38,25,.20);
+  --t:#2b2619;--t2:#5c533d;--t3:rgba(43,38,25,.46);
+  --acc:#d6935c;--onacc:#1c180e;--acctext:#945420;--acc-bg:rgba(214,147,92,.20);
+  --ok:#559670;--ok-bg:rgba(85,150,112,.16);--ok-line:rgba(85,150,112,.11);
+  --warn:#a87936;--warn-bg:rgba(199,149,76,.18);
+  --err:#c46a6a;--err-bg:rgba(196,106,106,.16);--err-line:rgba(196,106,106,.11);
+  --lav:#7e74d4;--lav-bg:rgba(126,116,212,.16);
+  --m:#b8682e;--sh:0 24px 60px rgba(43,38,25,.22);--sh-f:0 14px 32px rgba(43,38,25,.22);
+}
+
+.win{
+  width:1180px;height:700px;position:relative;overflow:hidden;
+  background:var(--bg);color:var(--t);border-radius:14px;border:.5px solid var(--sep);box-shadow:var(--sh);
+  display:flex;flex-direction:column;padding:0 8px 8px;
+}
+.topbar{height:52px;flex:none;display:flex;align-items:center;gap:10px;padding:0 10px}
+.lights{display:flex;gap:7px;margin-right:8px}
+.lights i{width:12px;height:12px;border-radius:50%;display:block}
+.lights i:nth-child(1){background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.brand{font-weight:700;font-size:15px;margin-right:16px}.brand .m{color:var(--m)}
+.pill{
+  display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px;
+  background:var(--panel);border:.5px solid var(--sep);border-radius:999px;font-size:12px;
+}
+.repo-ico{width:22px;height:22px;border-radius:6px;background:var(--acc);color:var(--onacc);display:grid;place-items:center;font-weight:700;font-size:10.5px}
+.btn-pri{height:30px;padding:0 13px;border:0;border-radius:999px;background:var(--acc);color:var(--onacc);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.btn-sec{height:28px;padding:0 11px;border:0;border-radius:999px;background:var(--ctl);color:var(--t);font:inherit;font-size:11.5px;font-weight:500;cursor:pointer}
+.btn-sec:hover{background:var(--ctl-h)}
+.btn-sec.on{background:var(--acc-bg);color:var(--acctext)}
+
+.card{
+  background:var(--card);border:.5px solid var(--sep);border-radius:12px;
+  display:flex;flex-direction:column;min-height:0;overflow:hidden;position:relative;flex:1;
+}
+.subbar{
+  padding:9px 12px;border-bottom:.5px solid var(--sep);
+  display:flex;align-items:center;gap:8px;flex:none;
+}
+.search{height:30px;width:250px;padding:0 11px;border-radius:999px;background:var(--ctl);color:var(--t2);font-size:12px;display:flex;align-items:center}
+
+/* Graphe commits — carte visuelle GitUp affirmée */
+.graph-wrap{flex:1;position:relative;overflow:auto;padding:12px 0 64px}
+.lane-heads{
+  display:flex;align-items:center;gap:14px;padding:0 16px 10px 20px;
+  border-bottom:.5px solid var(--sep);margin-bottom:8px;
+}
+.lane-pill{
+  display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;
+  padding:3px 10px;border-radius:999px;
+}
+.lane-pill i{width:8px;height:8px;border-radius:50%;display:block}
+.grow{
+  display:flex;align-items:center;gap:10px;height:54px;padding:0 14px 0 186px;
+  cursor:pointer;border-radius:11px;margin:2px 10px;transition:background .12s;
+  position:relative;
+}
+.grow:hover{background:var(--ctl)}
+.grow.sel{background:var(--sel)}
+.gtext{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.gtop{display:flex;align-items:center;gap:7px;min-width:0}
+.gmsg{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:500}
+.grow.sel .gmsg{font-weight:600}
+.gmeta{font-size:11px;color:var(--t2);display:flex;gap:10px;align-items:center}
+.tag{font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.tag.acc{background:var(--acc);color:var(--onacc)}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}
+.tag.lav{background:var(--lav-bg);color:var(--lav)}
+.tag.warn{background:var(--warn-bg);color:var(--warn)}
+.tag.neu{background:var(--ctl);color:var(--t2)}
+
+.diff{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:11.5px;line-height:1.58;overflow:auto;flex:1}
+.hunk{padding:5px 12px;background:var(--panel);color:var(--acctext);font-size:11px;border-top:.5px solid var(--sep);border-bottom:.5px solid var(--sep)}
+.dl{display:grid;grid-template-columns:36px 18px 1fr;padding:1px 12px 1px 0;white-space:pre}
+.dl .ln{text-align:right;padding-right:6px;color:var(--t3);font-size:10.5px}
+.dl.add{background:var(--ok-line)}.dl.add .sg{color:var(--ok);text-align:center;font-weight:700}
+.dl.del{background:var(--err-line)}.dl.del .sg{color:var(--err);text-align:center;font-weight:700}
+
+/* ===== PROPOSITION A : Tiroir latéral droit glissant (Slide-over 540px) ===== */
+.drawer-right{
+  position:absolute;top:8px;right:8px;bottom:8px;width:540px;
+  background:var(--float);border:.5px solid var(--sep);border-radius:14px;box-shadow:var(--sh-f);
+  display:flex;flex-direction:column;overflow:hidden;
+  transform:translateX(0);transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .2s;
+  z-index:5;
+}
+.drawer-right.closed{transform:translateX(calc(100% + 20px));opacity:0;pointer-events:none}
+.handle-v{
+  position:absolute;left:4px;top:50%;transform:translateY(-50%);
+  width:4px;height:40px;border-radius:999px;background:var(--sep);
+}
+
+/* ===== PROPOSITION B : Tiroir inférieur glissant (Bottom Sheet) ===== */
+.drawer-bottom{
+  position:absolute;left:8px;right:8px;bottom:8px;height:310px;
+  background:var(--float);border:.5px solid var(--sep);border-radius:16px;box-shadow:var(--sh-f);
+  display:flex;flex-direction:column;overflow:hidden;
+  transform:translateY(0);transition:transform .32s cubic-bezier(.22,1,.36,1),height .28s cubic-bezier(.22,1,.36,1),opacity .2s;
+  z-index:5;
+}
+.drawer-bottom.closed{transform:translateY(calc(100% + 20px));opacity:0;pointer-events:none}
+.drawer-bottom.tall{height:510px}
+.handle-h{width:42px;height:4px;border-radius:999px;background:var(--sep);margin:8px auto 4px;cursor:pointer}
+
+/* ===== PROPOSITION C : Rail rétractable + barre flottante + panneau Diff glissant ===== */
+.c-layout{flex:1;min-height:0;display:flex;gap:8px;position:relative}
+.rail{
+  width:56px;background:var(--panel);border:.5px solid var(--sep);border-radius:12px;
+  display:flex;flex-direction:column;align-items:center;padding:10px 6px;gap:6px;
+  transition:width .3s cubic-bezier(.22,1,.36,1);overflow:hidden;flex:none;
+}
+.rail.open{width:220px;align-items:stretch;padding:10px}
+.rail-btn{
+  height:36px;border-radius:9px;border:0;background:transparent;color:var(--t2);
+  display:flex;align-items:center;gap:10px;padding:0 10px;cursor:pointer;font:inherit;font-size:12.5px;white-space:nowrap;
+}
+.rail-btn:hover{background:var(--ctl);color:var(--t)}
+.rail-btn.on{background:var(--acc-bg);color:var(--acctext);font-weight:600}
+.rail:not(.open) .rail-lbl{display:none}
+
+.float-dock{
+  position:absolute;left:50%;bottom:16px;transform:translateX(-50%);
+  background:var(--float);border:.5px solid var(--sep);border-radius:999px;box-shadow:var(--sh-f);
+  padding:6px 8px 6px 14px;display:flex;align-items:center;gap:6px;z-index:4;
+}
+.slide-full{
+  position:absolute;inset:0;background:var(--card);border-radius:12px;
+  display:flex;flex-direction:column;z-index:6;
+  transform:translateX(0);transition:transform .32s cubic-bezier(.22,1,.36,1);
+}
+.slide-full.closed{transform:translateX(102%);pointer-events:none}
+</style>
+</head>
+<body>
+
+<div class="page-top">
+  <h1><span class="m">m</span>GIT — Propositions de panneaux glissants</h1>
+  <span class="sub">Clique sur les commits et les boutons dans chaque proposition pour tester les animations en direct</span>
+</div>
+
+<div class="nav-row">
+  <nav class="tabs" id="propTabs">
+    <button data-p="A" class="on">A. Tiroir droit glissant (Slide-over)</button>
+    <button data-p="B">B. Tiroir inférieur glissant (Bottom Sheet)</button>
+    <button data-p="C">C. Rail rétractable + barre flottante + Diff glissant</button>
+  </nav>
+  <span class="seg" id="themeSeg">
+    <button data-th="sombre" class="on">Sombre</button>
+    <button data-th="clair">Clair sable</button>
+  </span>
+</div>
+
+<div class="stage root" id="root" data-th="sombre">
+
+  <!-- ==================== PROPOSITION A ==================== -->
+  <section class="prop on" id="propA">
+    <p class="hint"><b>Proposition A — Tiroir droit glissant (540 px) :</b> la Carte des commits prend 100 % de la largeur par défaut. Cliquer un commit fait glisser l'inspecteur + diff large par-dessus la droite sans écraser le graphe. <b>Clique sur une ligne ou sur « Fermer ✕ » pour tester.</b></p>
+    <div class="win">
+      <header class="topbar">
+        <div class="lights"><i></i><i></i><i></i></div>
+        <div class="brand"><span class="m">m</span>GIT</div>
+        <div class="pill"><span class="repo-ico">mG</span><b>mGIT ▾</b></div>
+        <div class="pill mono">main ▾</div>
+        <div style="margin-left:auto;display:flex;gap:6px">
+          <button class="btn-sec on" id="toggleA" type="button">Inspecteur ▸</button>
+          <button class="btn-pri" type="button">Pousser origin ↑ 1</button>
+        </div>
+      </header>
+      <div class="card">
+        <div class="subbar">
+          <div class="search">⌕ Rechercher dans la carte…</div>
+          <div style="margin-left:auto;display:flex;gap:6px">
+            <button class="btn-sec" type="button">↩ Annuler</button>
+            <button class="btn-sec" type="button">Squash (2)</button>
+            <button class="btn-sec" type="button">Reflog</button>
+          </div>
+        </div>
+        <div class="graph-wrap" id="graphA"></div>
+
+        <!-- Tiroir droit glissant -->
+        <aside class="drawer-right" id="drawerA">
+          <div class="handle-v"></div>
+          <div style="padding:14px 16px 12px 18px;border-bottom:.5px solid var(--sep);display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;align-items:flex-start;gap:10px">
+              <div style="flex:1">
+                <div style="font-size:14px;font-weight:700" id="titleA">Ajouter la carte visuelle façon GitUp et Undo/Redo</div>
+                <div style="display:flex;gap:8px;align-items:center;margin-top:4px;font-size:11.5px;color:var(--t2)">
+                  <span class="tag acc mono" id="shaA">e7a21c4</span>
+                  <span>Stéphan · il y a 4 min</span>
+                </div>
+              </div>
+              <button class="btn-sec" id="closeA" type="button">✕</button>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn-pri" style="height:28px;font-size:11.5px" type="button">Checkout</button>
+              <button class="btn-sec" type="button">Branche ici</button>
+              <button class="btn-sec" type="button">Tag</button>
+              <button class="btn-sec" type="button">Cherry-pick</button>
+              <button class="btn-sec" type="button">Rebase</button>
+              <button class="btn-sec" type="button">Reset soft</button>
+            </div>
+          </div>
+          <div class="diff" id="diffA"></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PROPOSITION B ==================== -->
+  <section class="prop" id="propB">
+    <p class="hint"><b>Proposition B — Tiroir inférieur glissant (Bottom Sheet) :</b> la Carte reste en pleine largeur en haut, et le tiroir du bas glisse vers le haut au clic sur un commit (actions GitUp à gauche + diff pleine largeur à droite). <b>Teste « Agrandir ⤢ » et « Fermer ✕ ».</b></p>
+    <div class="win">
+      <header class="topbar">
+        <div class="lights"><i></i><i></i><i></i></div>
+        <div class="brand"><span class="m">m</span>GIT</div>
+        <div class="pill"><span class="repo-ico">mG</span><b>mGIT ▾</b></div>
+        <div class="pill mono">main ▾</div>
+        <div style="margin-left:auto;display:flex;gap:6px">
+          <button class="btn-sec on" id="toggleB" type="button">Tiroir bas ▾</button>
+          <button class="btn-pri" type="button">Pousser origin ↑ 1</button>
+        </div>
+      </header>
+      <div class="card">
+        <div class="subbar">
+          <div class="search">⌕ Rechercher dans la carte…</div>
+          <div style="margin-left:auto;display:flex;gap:6px">
+            <button class="btn-sec" type="button">↩ Annuler</button>
+            <button class="btn-sec" type="button">Squash (2)</button>
+            <button class="btn-sec" type="button">Reflog</button>
+          </div>
+        </div>
+        <div class="graph-wrap" id="graphB"></div>
+
+        <!-- Tiroir inférieur glissant -->
+        <section class="drawer-bottom" id="drawerB">
+          <div class="handle-h" id="expandB" title="Agrandir / réduire"></div>
+          <div style="padding:4px 16px 10px;border-bottom:.5px solid var(--sep);display:flex;align-items:center;gap:10px">
+            <span class="tag acc mono" id="shaB">e7a21c4</span>
+            <b style="font-size:13.5px" id="titleB">Ajouter la carte visuelle façon GitUp et Undo/Redo</b>
+            <span style="color:var(--t2);font-size:11.5px">Stéphan · il y a 4 min</span>
+            <div style="margin-left:auto;display:flex;gap:6px">
+              <button class="btn-sec" id="tallB" type="button">Agrandir ⤢</button>
+              <button class="btn-sec" id="closeB" type="button">✕</button>
+            </div>
+          </div>
+          <div style="flex:1;min-height:0;display:grid;grid-template-columns:280px 1fr">
+            <div style="padding:12px;border-right:.5px solid var(--sep);display:flex;flex-direction:column;gap:8px;overflow:auto">
+              <div style="font-size:11px;font-weight:600;color:var(--t2)">ACTIONS GITUP</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+                <button class="btn-pri" style="height:28px;font-size:11.5px;border-radius:8px" type="button">Checkout</button>
+                <button class="btn-sec" style="border-radius:8px" type="button">Branche ici</button>
+                <button class="btn-sec" style="border-radius:8px" type="button">Tag</button>
+                <button class="btn-sec" style="border-radius:8px" type="button">Cherry-pick</button>
+                <button class="btn-sec" style="border-radius:8px" type="button">Rebase</button>
+                <button class="btn-sec" style="border-radius:8px" type="button">Reset soft</button>
+              </div>
+              <div style="font-size:11px;font-weight:600;color:var(--t2);margin-top:4px">FICHIERS (2)</div>
+              <div class="mono" style="font-size:11.5px;padding:5px 8px;border-radius:7px;background:var(--sel)">GraphLayout.swift</div>
+              <div class="mono" style="font-size:11.5px;padding:5px 8px;border-radius:7px;color:var(--t2)">GraphMapView.swift</div>
+            </div>
+            <div class="diff" id="diffB"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PROPOSITION C ==================== -->
+  <section class="prop" id="propC">
+    <p class="hint"><b>Proposition C — Rail rétractable + barre flottante + Diff pleine largeur glissant :</b> rail icônes à gauche (56 ↔ 220 px), Carte plein écran, capsule flottante d'actions en bas. <b>Clique sur « ☰ » pour déplier le rail et sur « Voir le diff ▸ » pour faire glisser le diff pleine largeur.</b></p>
+    <div class="win">
+      <header class="topbar">
+        <div class="lights"><i></i><i></i><i></i></div>
+        <div class="brand"><span class="m">m</span>GIT</div>
+        <div class="pill"><span class="repo-ico">mG</span><b>mGIT ▾</b></div>
+        <div class="pill mono">main ▾</div>
+        <div style="margin-left:auto;display:flex;gap:6px">
+          <button class="btn-pri" type="button">Pousser origin ↑ 1</button>
+        </div>
+      </header>
+
+      <div class="c-layout">
+        <nav class="rail" id="railC">
+          <button class="rail-btn" id="toggleRailC" type="button"><span>☰</span><span class="rail-lbl">Réduire</span></button>
+          <button class="rail-btn" type="button"><span>±</span><span class="rail-lbl">Modifications</span></button>
+          <button class="rail-btn on" type="button"><span>⎇</span><span class="rail-lbl">Carte (GitUp)</span></button>
+          <button class="rail-btn" type="button"><span>◷</span><span class="rail-lbl">Historique</span></button>
+          <button class="rail-btn" type="button"><span>PR</span><span class="rail-lbl">Pull Requests</span></button>
+          <button class="rail-btn" style="margin-top:auto" type="button"><span>⚙</span><span class="rail-lbl">CLI &amp; MCP</span></button>
+        </nav>
+
+        <div class="card">
+          <div class="subbar">
+            <div class="search">⌕ Rechercher dans la carte…</div>
+            <div style="margin-left:auto;display:flex;gap:6px">
+              <button class="btn-sec" type="button">↩ Annuler</button>
+              <button class="btn-sec" type="button">Squash (2)</button>
+              <button class="btn-sec" type="button">Reflog</button>
+            </div>
+          </div>
+          <div class="graph-wrap" id="graphC"></div>
+
+          <!-- Capsule flottante d'actions GitUp -->
+          <div class="float-dock">
+            <span class="tag acc mono" id="shaC">e7a21c4</span>
+            <button class="btn-sec" type="button">Checkout</button>
+            <button class="btn-sec" type="button">Branche</button>
+            <button class="btn-sec" type="button">Tag</button>
+            <button class="btn-sec" type="button">Cherry-pick</button>
+            <button class="btn-sec" type="button">Rebase</button>
+            <button class="btn-pri" id="openDiffC" type="button">Voir le diff ▸</button>
+          </div>
+
+          <!-- Panneau Diff pleine largeur glissant -->
+          <div class="slide-full closed" id="slideC">
+            <div class="subbar">
+              <button class="btn-sec" id="backC" type="button">← Retour à la carte</button>
+              <span class="tag acc mono" id="shaC2">e7a21c4</span>
+              <b style="font-size:13px" id="titleC2">Ajouter la carte visuelle façon GitUp et Undo/Redo</b>
+              <div style="margin-left:auto;display:flex;gap:6px">
+                <button class="btn-sec" type="button">Checkout</button>
+                <button class="btn-sec" type="button">Cherry-pick</button>
+                <button class="btn-sec" type="button">Reset soft</button>
+              </div>
+            </div>
+            <div class="diff" id="diffC"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const COMMITS = [
+  { sha:'e7a21c4', lane:0, author:'Stéphan', msg:'Ajouter la carte visuelle façon GitUp et Undo/Redo', date:'il y a 4 min', refs:[['main','acc'],['v1.1.0','warn']] },
+  { sha:'9c40d1b', lane:1, author:'Stéphan', msg:'Ajouter cherry-pick, rebase, squash et tags dans MCP', date:'il y a 12 min', refs:[['origin/feat/map','ok']] },
+  { sha:'4b19f02', lane:1, author:'Stéphan', msg:'Implémenter GraphLayout topologique multi-pistes', date:'il y a 28 min', refs:[] },
+  { sha:'2d8a6e1', lane:2, author:'Stéphan', msg:'Ajouter le popover Reflog avec restauration soft', date:'il y a 1 h', refs:[['fix/reflog','lav']] },
+  { sha:'61f3b9a', lane:0, author:'Stéphan', msg:'Ajouter le mode silencieux et le journal agent_calls.jsonl', date:'il y a 2 h', refs:[['origin/main','ok'],['v1.0.0','warn']] },
+  { sha:'900384c', lane:0, author:'Stéphan', msg:'Aligner la barre supérieure sur une seule ligne (règle Socle)', date:'il y a 3 h', refs:[] },
+  { sha:'b4ed074', lane:0, author:'Stéphan', msg:'Créer mGIT v1.0.0 (Flat Mat pastel orange sable)', date:'aujourd\'hui', refs:[] }
+];
+
+const LANE_HEADS = `
+  <div class="lane-heads">
+    <span class="lane-pill mono" style="background:var(--acc-bg);color:var(--acctext)"><i style="background:var(--acc)"></i>main</span>
+    <span class="lane-pill mono" style="background:var(--ok-bg);color:var(--ok)"><i style="background:var(--ok)"></i>feat/map</span>
+    <span class="lane-pill mono" style="background:var(--lav-bg);color:var(--lav)"><i style="background:var(--lav)"></i>fix/reflog</span>
+    <span style="margin-left:auto;font-size:11px;color:var(--t2)">7 commits · 3 pistes actives</span>
+  </div>
+`;
+
+// Coordonnées : x = [42, 92, 142], y = 27 + i * 56
+const SVG = `<svg width="186" height="410" style="position:absolute;top:52px;left:0;pointer-events:none">
+  <!-- Rails de fond subtils -->
+  <line x1="42" y1="8" x2="42" y2="386" stroke="var(--sep)" stroke-width="1" stroke-dasharray="3 5"/>
+  <line x1="92" y1="8" x2="92" y2="386" stroke="var(--sep)" stroke-width="1" stroke-dasharray="3 5"/>
+  <line x1="142" y1="8" x2="142" y2="386" stroke="var(--sep)" stroke-width="1" stroke-dasharray="3 5"/>
+
+  <!-- Piste 0 : main (orange sable, épais 4.2px) -->
+  <line x1="42" y1="27" x2="42" y2="363" stroke="var(--acc)" stroke-width="4.2" stroke-linecap="round"/>
+
+  <!-- Piste 1 : feat/map (menthe, courbes Bézier amples 4px) -->
+  <path d="M42,27 C42,60 92,52 92,83 L92,139 C92,195 92,215 42,251" fill="none" stroke="var(--ok)" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Piste 2 : fix/reflog (lavande, 4px) -->
+  <path d="M92,139 C92,168 142,166 142,195 L142,248 C142,282 42,275 42,307" fill="none" stroke="var(--lav)" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Connecteurs horizontaux discrets vers le texte -->
+  <line x1="56" y1="27" x2="178" y2="27" stroke="var(--acc)" stroke-width="1.5" opacity=".45"/>
+  <line x1="102" y1="83" x2="178" y2="83" stroke="var(--ok)" stroke-width="1.5" opacity=".35"/>
+  <line x1="102" y1="139" x2="178" y2="139" stroke="var(--ok)" stroke-width="1.5" opacity=".35"/>
+  <line x1="152" y1="195" x2="178" y2="195" stroke="var(--lav)" stroke-width="1.5" opacity=".35"/>
+  <line x1="54" y1="251" x2="178" y2="251" stroke="var(--acc)" stroke-width="1.5" opacity=".35"/>
+
+  <!-- Gros nœuds GitUp -->
+  <circle cx="42" cy="27" r="15" fill="var(--acc)" opacity=".22"/>
+  <circle cx="42" cy="27" r="9.5" fill="var(--acc)" stroke="var(--card)" stroke-width="3"/>
+
+  <circle cx="92" cy="83" r="8" fill="var(--ok)" stroke="var(--card)" stroke-width="2.5"/>
+  <circle cx="92" cy="139" r="8" fill="var(--ok)" stroke="var(--card)" stroke-width="2.5"/>
+  <circle cx="142" cy="195" r="8" fill="var(--lav)" stroke="var(--card)" stroke-width="2.5"/>
+
+  <!-- Nœud de merge (anneau épais) -->
+  <circle cx="42" cy="251" r="9" fill="var(--card)" stroke="var(--acc)" stroke-width="3.8"/>
+
+  <circle cx="42" cy="307" r="7.5" fill="var(--acc)" stroke="var(--card)" stroke-width="2.5"/>
+  <circle cx="42" cy="363" r="7.5" fill="var(--acc)" stroke="var(--card)" stroke-width="2.5"/>
+</svg>`;
+
+const SAMPLE_DIFF = `
+  <div class="hunk">Sources/mGITCore/GraphLayout.swift · @@ -1,4 +1,10 @@</div>
+  <div class="dl add"><span class="ln">1</span><span class="sg">+</span><span>public enum GraphLayout {</span></div>
+  <div class="dl add"><span class="ln">2</span><span class="sg">+</span><span>    public static func build(from rawOutput: String) -&gt; CommitGraph {</span></div>
+  <div class="dl add"><span class="ln">3</span><span class="sg">+</span><span>        var activeLanes: [String?] = []</span></div>
+  <div class="dl add"><span class="ln">4</span><span class="sg">+</span><span>        var edges: [GraphEdge] = []</span></div>
+  <div class="dl add"><span class="ln">5</span><span class="sg">+</span><span>        // Attribution topologique des pistes et courbes de Bézier</span></div>
+  <div class="dl add"><span class="ln">6</span><span class="sg">+</span><span>        return CommitGraph(nodes: nodes, edges: edges, maxLanes: maxLanes)</span></div>
+  <div class="dl add"><span class="ln">7</span><span class="sg">+</span><span>    }</span></div>
+  <div class="dl add"><span class="ln">8</span><span class="sg">+</span><span>}</span></div>
+`;
+
+function renderGraph(containerId, onSelect) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = LANE_HEADS + SVG + COMMITS.map((c, i) => `
+    <div class="grow ${i===0?'sel':''}" data-i="${i}">
+      <div class="gtext">
+        <div class="gtop">
+          ${c.refs.map(([n,k]) => `<span class="tag ${k} mono">${n}</span>`).join('')}
+          <span class="gmsg">${c.msg}</span>
+        </div>
+        <div class="gmeta">
+          <span class="mono" style="color:var(--acctext)">${c.sha}</span>
+          <span>${c.author}</span>
+          <span>${c.date}</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+  el.querySelectorAll('.grow').forEach(r => {
+    r.onclick = () => {
+      el.querySelectorAll('.grow').forEach(x => x.classList.toggle('sel', x === r));
+      onSelect(COMMITS[+r.dataset.i]);
+    };
+  });
+}
+
+// A
+const drawerA = document.getElementById('drawerA');
+document.getElementById('diffA').innerHTML = SAMPLE_DIFF;
+renderGraph('graphA', c => {
+  document.getElementById('shaA').textContent = c.sha;
+  document.getElementById('titleA').textContent = c.msg;
+  drawerA.classList.remove('closed');
+});
+document.getElementById('closeA').onclick = () => drawerA.classList.add('closed');
+document.getElementById('toggleA').onclick = () => drawerA.classList.toggle('closed');
+
+// B
+const drawerB = document.getElementById('drawerB');
+document.getElementById('diffB').innerHTML = SAMPLE_DIFF;
+renderGraph('graphB', c => {
+  document.getElementById('shaB').textContent = c.sha;
+  document.getElementById('titleB').textContent = c.msg;
+  drawerB.classList.remove('closed');
+});
+document.getElementById('closeB').onclick = () => drawerB.classList.add('closed');
+document.getElementById('toggleB').onclick = () => drawerB.classList.toggle('closed');
+document.getElementById('tallB').onclick = () => drawerB.classList.toggle('tall');
+document.getElementById('expandB').onclick = () => drawerB.classList.toggle('tall');
+
+// C
+const slideC = document.getElementById('slideC');
+const railC = document.getElementById('railC');
+document.getElementById('diffC').innerHTML = SAMPLE_DIFF;
+renderGraph('graphC', c => {
+  document.getElementById('shaC').textContent = c.sha;
+  document.getElementById('shaC2').textContent = c.sha;
+  document.getElementById('titleC2').textContent = c.msg;
+});
+document.getElementById('openDiffC').onclick = () => slideC.classList.remove('closed');
+document.getElementById('backC').onclick = () => slideC.classList.add('closed');
+document.getElementById('toggleRailC').onclick = () => railC.classList.toggle('open');
+
+// Navigation onglets & thème
+document.querySelectorAll('#propTabs button').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('#propTabs button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.prop').forEach(p => p.classList.toggle('on', p.id === 'prop' + b.dataset.p));
+  };
+});
+document.querySelectorAll('#themeSeg button').forEach(b => {
+  b.onclick = () => {
+    document.getElementById('root').dataset.th = b.dataset.th;
+    document.querySelectorAll('#themeSeg button').forEach(x => x.classList.toggle('on', x === b));
+  };
+});
+</script>
+</body>
+</html>
