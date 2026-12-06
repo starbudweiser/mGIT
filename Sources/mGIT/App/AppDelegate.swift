@@ -5,8 +5,14 @@ import mGITCore
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var mainWindow: NSWindow?
+    private var isCaptureLaunch: Bool {
+        CommandLine.arguments.contains("--capture") || CommandLine.arguments.contains("--capture-settings")
+    }
     private var isSilentLaunch: Bool {
-        CommandLine.arguments.contains("--silent") || ProcessInfo.processInfo.environment["MGIT_SILENT"] == "1"
+        CommandLine.arguments.contains("--silent")
+            || CommandLine.arguments.contains("--background")
+            || ProcessInfo.processInfo.environment["MGIT_SILENT"] == "1"
+            || AppState.shared.silentMode
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -25,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         buildMenuBar()
-        createMainWindow()
+        createMainWindow(showImmediately: !isSilentLaunch)
 
         Task {
             await AppState.shared.bootstrap()
@@ -34,14 +40,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        true
+        !AppState.shared.silentMode
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag {
+            showMainWindow()
+        }
+        return true
+    }
+
+    func showMainWindow() {
+        if mainWindow == nil { createMainWindow(showImmediately: true) }
+        mainWindow?.mgitCenterOnPointerScreen()
+        mainWindow?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func hideMainWindow() {
+        mainWindow?.orderOut(nil)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         MCPBridgeServer.shared.stop()
     }
 
-    private func createMainWindow() {
+    private func createMainWindow(showImmediately: Bool) {
         let hosting = NSHostingController(rootView: MainWindowView(state: AppState.shared))
         let win = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1180, height: 740),
@@ -59,15 +83,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         win.isMovableByWindowBackground = true
         win.backgroundColor = Theme.bgNS
         win.minSize = NSSize(width: 900, height: 560)
+        win.isReleasedWhenClosed = false
         win.contentViewController = hosting
         win.setContentSize(NSSize(width: 1180, height: 740))
         win.mgitCenterOnPointerScreen()
 
-        if isSilentLaunch {
-            win.orderBack(nil)
-        } else {
+        if showImmediately {
             win.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
+        } else if isCaptureLaunch {
+            win.orderBack(nil)
+        } else {
+            win.orderOut(nil)
         }
         self.mainWindow = win
     }

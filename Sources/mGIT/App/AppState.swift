@@ -67,6 +67,9 @@ final class AppState: ObservableObject {
     @Published var mcpConfirmDestructive: Bool {
         didSet { UserDefaults.standard.set(mcpConfirmDestructive, forKey: "mcpConfirmDestructive") }
     }
+    @Published var silentMode: Bool {
+        didSet { UserDefaults.standard.set(silentMode, forKey: "silentMode") }
+    }
     @Published var mcpBridgeRunning: Bool = false
     @Published var mcpLogs: [MCPLogEntry] = []
     @Published var pendingGuard: PendingAgentGuard?
@@ -100,6 +103,8 @@ final class AppState: ObservableObject {
         self.externalEditor = UserDefaults.standard.string(forKey: "externalEditor") ?? "Cursor"
         self.mcpEnabled = UserDefaults.standard.object(forKey: "mcpEnabled") as? Bool ?? true
         self.mcpConfirmDestructive = UserDefaults.standard.object(forKey: "mcpConfirmDestructive") as? Bool ?? true
+        self.silentMode = UserDefaults.standard.object(forKey: "silentMode") as? Bool ?? false
+        self.mcpLogs = AppPaths.readAgentLogs(limit: 100)
 
         self.repositories = store.load()
         self.currentRepo = repositories.first
@@ -466,8 +471,10 @@ final class AppState: ObservableObject {
     }
 
     func recordMCPLog(source: String, method: String, summary: String, succeeded: Bool) {
-        mcpLogs.insert(MCPLogEntry(source: source, method: method, summary: summary, succeeded: succeeded), at: 0)
+        let entry = MCPLogEntry(source: source, method: method, summary: summary, succeeded: succeeded)
+        mcpLogs.insert(entry, at: 0)
         if mcpLogs.count > 100 { mcpLogs.removeLast(mcpLogs.count - 100) }
+        AppPaths.appendAgentLog(entry)
     }
 
     func showToast(_ text: String) {

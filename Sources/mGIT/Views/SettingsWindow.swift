@@ -17,7 +17,7 @@ final class SettingsWindowController {
 
         let hosting = NSHostingController(rootView: SettingsView(state: AppState.shared, updater: Updater.shared))
         let win = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 640, height: 620),
+            contentRect: NSRect(x: 0, y: 0, width: 640, height: 680),
             styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -34,7 +34,7 @@ final class SettingsWindowController {
         win.standardWindowButton(.miniaturizeButton)?.isHidden = true
         win.standardWindowButton(.zoomButton)?.isHidden = true
         win.contentViewController = hosting
-        win.setContentSize(NSSize(width: 640, height: 620))
+        win.setContentSize(NSSize(width: 640, height: 680))
         win.mgitCenterOnMainWindow()
         if silent { win.orderBack(nil) } else { win.makeKeyAndOrderFront(nil) }
         self.window = win
@@ -100,7 +100,7 @@ struct SettingsView: View {
                 .padding(.vertical, 18)
             }
         }
-        .frame(width: 640, height: 620)
+        .frame(width: 640, height: 680)
         .background(Theme.bg)
         .tint(Theme.accent)
     }
@@ -312,6 +312,14 @@ struct SettingsView: View {
                         subtitle: AppPaths.socketPath
                     ) {
                         SandToggle(isOn: $state.mcpEnabled)
+                    }
+                    rowDivider
+                    settingsRow(
+                        icon: "moon.fill", iconBg: Theme.accentBg, iconFg: Theme.accentText,
+                        title: L.t("mcp.silent_mode"),
+                        subtitle: L.t("mcp.silent_sub")
+                    ) {
+                        SandToggle(isOn: $state.silentMode)
                     }
                     rowDivider
                     settingsRow(

@@ -65,6 +65,9 @@ enum mgitCLIMain {
         case "clone":
             guard rest.count >= 2 else { return BridgeResponse(ok: false, error: "Usage : mgit clone <url> <destination>") }
             request = BridgeRequest(source: "cli", action: "clone_repo", params: ["url": rest[0], "destination": rest[1]])
+        case "logs":
+            let limit = flagValue("-n") ?? "20"
+            request = BridgeRequest(source: "cli", action: "agent_logs", params: ["limit": limit])
         case "ui":
             let view = rest.first ?? "changes"
             var params = ["view": view]
@@ -162,7 +165,8 @@ enum mgitCLIMain {
           mgit open <dépôt|chemin>            Sélectionner un dépôt dans mGIT
           mgit add <chemin>                   Ajouter un dépôt local
           mgit clone <url> <destination>      Cloner un dépôt
-          mgit ui <changes|history|prs>       Piloter la vue affichée [--file <chemin>]
+          mgit ui <changes|history|prs|show|hide> Piloter la fenêtre [--file <chemin>]
+          mgit logs [-n 20]                   Afficher le journal des appels agents / CLI
           mgit status [--repo <chemin>]       Statut du dépôt
           mgit diff [fichier] [--staged]      Afficher les différences
           mgit log [-n 20]                    Historique des commits
@@ -209,17 +213,34 @@ enum StandaloneExecutor {
             return String(data: data, encoding: .utf8)
         }
 
+        let confirmDestructive: Bool = {
+            let defaults = UserDefaults(suiteName: "fr.stephan.mgit")
+            return defaults?.object(forKey: "mcpConfirmDestructive") as? Bool ?? true
+        }()
+
+        func guardStandaloneDestructive(_ action: String) throws {
+            if req.source == "mcp" && confirmDestructive && req.params["force"] != "true" {
+                throw GitError.commandFailed("Action '\(action)' bloquée en mode silencieux : confirmation requise (ouvrez mGIT ou désactivez le garde-fou dans Réglages → CLI & MCP).")
+            }
+        }
+
+        let response: BridgeResponse
         do {
             switch req.action {
+            case "agent_logs":
+                let limit = Int(req.params["limit"] ?? "20") ?? 20
+                let logs = AppPaths.readAgentLogs(limit: limit)
+                let txt = logs.map { "[\($0.source)] \($0.method) — \($0.summary)" }.joined(separator: "\n")
+                return BridgeResponse(ok: true, message: txt, jsonPayload: encodeJSON(logs))
             case "list_repos":
                 let repos = store.load()
-                return BridgeResponse(ok: true, message: repos.map { "\($0.name)\t\($0.path)" }.joined(separator: "\n"), jsonPayload: encodeJSON(repos))
+                response = BridgeResponse(ok: true, message: repos.map { "\($0.name)\t\($0.path)" }.joined(separator: "\n"), jsonPayload: encodeJSON(repos))
             case "add_repo", "select_repo":
                 let p = req.params["path"] ?? req.params["repo"] ?? FileManager.default.currentDirectoryPath
                 let url = store.resolve(query: p)?.url ?? URL(fileURLWithPath: (p as NSString).expandingTildeInPath)
                 guard await git.isGitRepository(at: url) else { throw GitError.invalidRepository(url.path) }
                 let repo = store.addRepository(at: url)
-                return BridgeResponse(ok: true, message: repo.path, jsonPayload: encodeJSON(repo))
+                response = BridgeResponse(ok: true, message: repo.path, jsonPayload: encodeJSON(repo))
             case "clone_repo":
                 guard let urlStr = req.params["url"], let destPath = req.params["destination"] else {
                     throw GitError.commandFailed("Paramètres 'url' et 'destination' requis.")
@@ -227,50 +248,51 @@ enum StandaloneExecutor {
                 let dest = URL(fileURLWithPath: (destPath as NSString).expandingTildeInPath)
                 try await git.clone(url: urlStr, into: dest)
                 let repo = store.addRepository(at: dest)
-                return BridgeResponse(ok: true, message: repo.path, jsonPayload: encodeJSON(repo))
+                response = BridgeResponse(ok: true, message: repo.path, jsonPayload: encodeJSON(repo))
             case "status":
                 guard let url = repoURL() else { throw GitError.invalidRepository("Aucun dépôt") }
                 let st = try await git.status(in: url)
                 let lines = ["Branche : \(st.branch) (↑\(st.ahead) ↓\(st.behind))"] + st.changes.map { "[\($0.kind.rawValue)] \($0.path)" }
-                return BridgeResponse(ok: true, message: lines.joined(separator: "\n"), jsonPayload: encodeJSON(st))
+                response = BridgeResponse(ok: true, message: lines.joined(separator: "\n"), jsonPayload: encodeJSON(st))
             case "diff":
                 guard let url = repoURL() else { throw GitError.invalidRepository("Aucun dépôt") }
                 let raw = try await git.rawDiff(in: url, filePath: req.params["file"], staged: req.params["staged"] == "true")
-                return BridgeResponse(ok: true, message: raw, jsonPayload: encodeJSON(["diff": raw]))
+                response = BridgeResponse(ok: true, message: raw, jsonPayload: encodeJSON(["diff": raw]))
             case "log":
                 guard let url = repoURL() else { throw GitError.invalidRepository("Aucun dépôt") }
                 let list = try await git.log(limit: Int(req.params["limit"] ?? "20") ?? 20, in: url)
                 let txt = list.map { "\($0.shortSha) \($0.subject) (\($0.authorName), \($0.relativeDate))" }.joined(separator: "\n")
-                return BridgeResponse(ok: true, message: txt, jsonPayload: encodeJSON(list))
+                response = BridgeResponse(ok: true, message: txt, jsonPayload: encodeJSON(list))
             case "show_commit":
                 guard let url = repoURL(), let sha = req.params["sha"] else { throw GitError.commandFailed("SHA manquant.") }
                 let diff = try await git.showCommitDiff(sha: sha, in: url)
-                return BridgeResponse(ok: true, message: "\(sha) (+\(diff.additions) −\(diff.deletions))", jsonPayload: encodeJSON(diff))
+                response = BridgeResponse(ok: true, message: "\(sha) (+\(diff.additions) −\(diff.deletions))", jsonPayload: encodeJSON(diff))
             case "stage":
                 guard let url = repoURL() else { throw GitError.invalidRepository("Aucun dépôt") }
                 let paths = (req.params["paths"] ?? "").split(separator: "\n").map(String.init).filter { !$0.isEmpty }
                 try await git.stage(paths: paths, in: url)
-                return BridgeResponse(ok: true, message: "OK")
+                response = BridgeResponse(ok: true, message: "OK")
             case "unstage":
                 guard let url = repoURL() else { throw GitError.invalidRepository("Aucun dépôt") }
                 let paths = (req.params["paths"] ?? "").split(separator: "\n").map(String.init).filter { !$0.isEmpty }
                 try await git.unstage(paths: paths, in: url)
-                return BridgeResponse(ok: true, message: "OK")
+                response = BridgeResponse(ok: true, message: "OK")
             case "discard":
+                try guardStandaloneDestructive("discard")
                 guard let url = repoURL() else { throw GitError.invalidRepository("Aucun dépôt") }
                 let rawPaths = (req.params["paths"] ?? "").split(separator: "\n").map(String.init).filter { !$0.isEmpty }
                 let st = try await git.status(in: url)
                 let targets = rawPaths.isEmpty ? st.changes : st.changes.filter { rawPaths.contains($0.path) }
                 try await git.discard(files: targets, in: url)
-                return BridgeResponse(ok: true, message: "OK")
+                response = BridgeResponse(ok: true, message: "OK")
             case "commit":
                 guard let url = repoURL() else { throw GitError.invalidRepository("Aucun dépôt") }
                 try await git.commit(summary: req.params["message"] ?? "", description: req.params["description"] ?? "", amend: req.params["amend"] == "true", in: url)
-                return BridgeResponse(ok: true, message: "Commit créé")
+                response = BridgeResponse(ok: true, message: "Commit créé")
             case "undo_last_commit":
                 guard let url = repoURL() else { throw GitError.invalidRepository("Aucun dépôt") }
                 try await git.undoLastCommit(in: url)
-                return BridgeResponse(ok: true, message: "Dernier commit annulé")
+                response = BridgeResponse(ok: true, message: "Dernier commit annulé")
             case "list_branches":
                 guard let url = repoURL() else { throw GitError.invalidRepository("Aucun dépôt") }
                 let list = try await git.branches(in: url)
@@ -289,9 +311,10 @@ enum StandaloneExecutor {
                 try await git.mergeBranch(named: name, in: url)
                 return BridgeResponse(ok: true, message: name)
             case "delete_branch":
+                try guardStandaloneDestructive("delete_branch")
                 guard let url = repoURL(), let name = req.params["name"] else { throw GitError.commandFailed("Nom requis.") }
                 try await git.deleteBranch(named: name, force: req.params["force"] == "true", in: url)
-                return BridgeResponse(ok: true, message: name)
+                response = BridgeResponse(ok: true, message: name)
             case "stash_list":
                 guard let url = repoURL() else { throw GitError.invalidRepository("Aucun dépôt") }
                 let list = try await git.stashList(in: url)
@@ -313,9 +336,10 @@ enum StandaloneExecutor {
                 try await git.pull(in: url)
                 return BridgeResponse(ok: true, message: "OK")
             case "push":
+                try guardStandaloneDestructive("push")
                 guard let url = repoURL() else { throw GitError.invalidRepository("Aucun dépôt") }
                 try await git.push(in: url)
-                return BridgeResponse(ok: true, message: "OK")
+                response = BridgeResponse(ok: true, message: "OK")
             case "list_prs":
                 guard let url = repoURL() else { throw GitError.invalidRepository("Aucun dépôt") }
                 let prs = try await git.listPullRequests(in: url)
@@ -325,13 +349,17 @@ enum StandaloneExecutor {
                 let prURL = try await git.createPullRequest(title: title, body: req.params["body"] ?? "", base: req.params["base"] ?? "main", in: url)
                 return BridgeResponse(ok: true, message: prURL, jsonPayload: encodeJSON(["url": prURL]))
             case "open_view":
-                return BridgeResponse(ok: false, error: "mGIT.app n'est pas ouverte pour piloter l'interface.")
+                response = BridgeResponse(ok: false, error: "mGIT.app n'est pas ouverte pour piloter l'interface.")
             default:
-                return BridgeResponse(ok: false, error: "Action inconnue : \(req.action)")
+                response = BridgeResponse(ok: false, error: "Action inconnue : \(req.action)")
             }
         } catch {
-            return BridgeResponse(ok: false, error: error.localizedDescription)
+            let errText = error.localizedDescription
+            AppPaths.appendAgentLog(MCPLogEntry(source: req.source, method: req.action, summary: errText, succeeded: false))
+            return BridgeResponse(ok: false, error: errText)
         }
+        AppPaths.appendAgentLog(MCPLogEntry(source: req.source, method: req.action, summary: response.message ?? "", succeeded: response.ok))
+        return response
     }
 }
 
@@ -446,7 +474,8 @@ enum MCPStdioServer {
             tool("mgit_pull", "Tire les commits distants (--ff-only).", ["repo": repoProp]),
             tool("mgit_push", "Pousse les commits vers origin (protégé par confirmation).", ["repo": repoProp]),
             tool("mgit_list_prs", "Liste les Pull Requests GitHub ouvertes (via gh).", ["repo": repoProp]),
-            tool("mgit_create_pr", "Crée une Pull Request GitHub (via gh).", ["repo": repoProp, "title": ["type": "string"], "body": ["type": "string"], "base": ["type": "string"]], required: ["title"])
+            tool("mgit_create_pr", "Crée une Pull Request GitHub (via gh).", ["repo": repoProp, "title": ["type": "string"], "body": ["type": "string"], "base": ["type": "string"]], required: ["title"]),
+            tool("mgit_agent_logs", "Retourne les derniers appels MCP/CLI enregistrés dans agent_calls.jsonl.", ["limit": ["type": "integer"]])
         ]
     }
 }

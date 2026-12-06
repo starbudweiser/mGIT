@@ -1,3 +1,4 @@
+import AppKit
 import Darwin
 import Foundation
 import mGITCore
@@ -142,6 +143,11 @@ final class MCPBridgeServer: @unchecked Sendable {
                 AppState.shared.mcpConfirmDestructive && req.source == "mcp" && req.params["force"] != "true"
             }
             guard needsGuard else { return true }
+            let hasVisibleWindow = await MainActor.run {
+                NSApp.windows.contains { $0.isVisible && $0.level == .normal }
+            }
+            // En mode silencieux sans fenêtre visible, ne pas bloquer indéfiniment ni exécuter sans accord
+            guard hasVisibleWindow else { return false }
             return await withCheckedContinuation { cont in
                 Task { @MainActor in
                     AppState.shared.pendingGuard = PendingAgentGuard(
@@ -204,6 +210,14 @@ final class MCPBridgeServer: @unchecked Sendable {
                 let view = req.params["view"] ?? "changes"
                 let file = req.params["file"]
                 await MainActor.run {
+                    if view == "hide" {
+                        (NSApp.delegate as? AppDelegate)?.hideMainWindow()
+                        return
+                    }
+                    if view == "show" {
+                        (NSApp.delegate as? AppDelegate)?.showMainWindow()
+                        return
+                    }
                     switch view {
                     case "history": AppState.shared.paneMode = .history
                     case "prs", "pull_requests":
@@ -216,6 +230,11 @@ final class MCPBridgeServer: @unchecked Sendable {
                     }
                 }
                 resp = BridgeResponse(ok: true, message: "Vue ouverte : \(view)")
+
+            case "agent_logs":
+                let limit = Int(req.params["limit"] ?? "20") ?? 20
+                let logs = AppPaths.readAgentLogs(limit: limit)
+                resp = BridgeResponse(ok: true, message: "\(logs.count) entrée(s)", jsonPayload: encodeJSON(logs))
 
             case "status":
                 guard let url = await resolveRepoURL() else { throw GitError.invalidRepository("Aucun dépôt actif") }

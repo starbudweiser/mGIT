@@ -24,8 +24,39 @@ public enum AppPaths {
         supportDirectory.appendingPathComponent("repositories.json")
     }
 
+    public static var agentLogsFile: URL {
+        supportDirectory.appendingPathComponent("agent_calls.jsonl")
+    }
+
     public static var socketPath: String {
         supportDirectory.appendingPathComponent("mgit.sock").path
+    }
+
+    public static func appendAgentLog(_ entry: MCPLogEntry) {
+        guard let data = try? JSONEncoder().encode(entry),
+              var line = String(data: data, encoding: .utf8) else { return }
+        line.append("\n")
+        let url = agentLogsFile
+        if FileManager.default.fileExists(atPath: url.path),
+           let handle = try? FileHandle(forWritingTo: url) {
+            defer { try? handle.close() }
+            _ = try? handle.seekToEnd()
+            handle.write(Data(line.utf8))
+        } else {
+            try? Data(line.utf8).write(to: url, options: .atomic)
+        }
+    }
+
+    public static func readAgentLogs(limit: Int = 50) -> [MCPLogEntry] {
+        guard let content = try? String(contentsOf: agentLogsFile, encoding: .utf8) else { return [] }
+        let decoder = JSONDecoder()
+        let entries = content
+            .split(whereSeparator: \.isNewline)
+            .compactMap { line -> MCPLogEntry? in
+                guard let data = String(line).data(using: .utf8) else { return nil }
+                return try? decoder.decode(MCPLogEntry.self, from: data)
+            }
+        return Array(entries.suffix(limit).reversed())
     }
 
     public static var installedAppBundlePath: String {
