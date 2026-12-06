@@ -14,13 +14,13 @@ struct TopBarView: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            // Colonne gauche : exactement 320 px, alignée sur la barre latérale
+            // Colonne gauche : 320 px, alignée sur la barre latérale ; départ du nom à 104 px du bord gauche
             HStack(spacing: 10) {
-                Spacer().frame(width: 68) // espace réservé aux boutons de fenêtre macOS
+                Spacer().frame(width: 96)
                 Theme.brandedAppName(size: 15, weight: .bold)
                 Spacer()
             }
-            .frame(width: 320, height: 48)
+            .frame(width: 320, height: 52)
 
             // Colonne droite : pastilles alignées sur le bord gauche de la zone principale
             HStack(spacing: 10) {
@@ -144,8 +144,9 @@ struct TopBarView: View {
                         action: openSettings
                     )
                 }
+                .padding(.trailing, 10)
             }
-            .frame(height: 48)
+            .frame(height: 52)
         }
     }
 }

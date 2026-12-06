@@ -52,6 +52,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         win.title = "mGIT"
         win.titleVisibility = .hidden
         win.titlebarAppearsTransparent = true
+        let toolbar = NSToolbar(identifier: "fr.stephan.mgit.toolbar")
+        toolbar.showsBaselineSeparator = false
+        win.toolbar = toolbar
+        win.toolbarStyle = .unified
         win.isMovableByWindowBackground = true
         win.backgroundColor = Theme.bgNS
         win.minSize = NSSize(width: 900, height: 560)
@@ -93,10 +97,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let outputPath = CommandLine.arguments[idx + 1]
         try? await Task.sleep(nanoseconds: 700_000_000)
 
-        if let contentView = win.contentView {
-            let bounds = contentView.bounds
-            if let rep = contentView.bitmapImageRepForCachingDisplay(in: bounds) {
-                contentView.cacheDisplay(in: bounds, to: rep)
+        if let targetView = win.contentView?.superview ?? win.contentView {
+            let bounds = targetView.bounds
+            if let rep = targetView.bitmapImageRepForCachingDisplay(in: bounds) {
+                targetView.cacheDisplay(in: bounds, to: rep)
                 if let png = rep.representation(using: .png, properties: [:]) {
                     try? png.write(to: URL(fileURLWithPath: outputPath))
                 }

@@ -50,7 +50,9 @@ struct MainWindowView: View {
                     }
                 }
             }
-            .padding(8)
+            .padding(.horizontal, 8)
+            .padding(.bottom, 8)
+            .ignoresSafeArea(.container, edges: .top)
 
             if state.showRepositoriesSheet {
                 RepositoriesSheetView(state: state)

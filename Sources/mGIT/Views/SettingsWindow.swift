@@ -25,6 +25,10 @@ final class SettingsWindowController {
         win.title = L.t("settings.title")
         win.titleVisibility = .hidden
         win.titlebarAppearsTransparent = true
+        let toolbar = NSToolbar(identifier: "fr.stephan.mgit.settings.toolbar")
+        toolbar.showsBaselineSeparator = false
+        win.toolbar = toolbar
+        win.toolbarStyle = .unified
         win.backgroundColor = Theme.bgNS
         win.isReleasedWhenClosed = false
         win.standardWindowButton(.miniaturizeButton)?.isHidden = true
@@ -78,9 +82,10 @@ struct SettingsView: View {
                 settingsTab(icon: "arrow.triangle.2.circlepath", title: L.t("settings.tab.updates"), bg: Theme.warnBg, fg: Theme.warn, idx: 3)
                 Spacer()
             }
-            .frame(height: 82)
+            .frame(height: 76)
             .background(Theme.panel.opacity(0.6))
             .overlay(alignment: .bottom) { Rectangle().fill(Theme.separator).frame(height: 0.5) }
+            .ignoresSafeArea(.container, edges: .top)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
