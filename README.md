@@ -45,6 +45,14 @@ MCP configuration:
 }
 ```
 
+## Documentation & PDFs
+
+- [Guide utilisateur (FR)](docs/GUIDE_UTILISATEUR.md)
+- [Référence CLI & Serveur MCP (FR)](docs/CLI_ET_MCP.md)
+- [User Guide & CLI/MCP Reference (EN)](docs/USER_GUIDE_EN.md)
+- [Présentation PDF (FR / EN)](docs/mGIT-presentation-FR-EN.pdf)
+- [Guide & Référence CLI/MCP PDF (FR / EN)](docs/mGIT-guide-FR-EN.pdf)
+
 ## Support / Soutenir
 
 - [GitHub Sponsors — starbudweiser](https://github.com/sponsors/starbudweiser)

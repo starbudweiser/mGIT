@@ -1,0 +1,74 @@
+# mGIT — User Guide & CLI/MCP Reference
+
+Version 1.0.0 · macOS 14+ (Apple Silicon) · DESKTOP MAC TOOLKIT
+
+---
+
+## 1. Overview
+
+mGIT is a native macOS Git client designed for two workflows:
+
+1. **AI agent & automation control** through the built-in MCP server (`mgit mcp`) and CLI (`mgit`), with safety guards on destructive operations and full call logging.
+2. **Visual review** in a native SwiftUI/AppKit interface using the Flat Mat design (Dark and Sand Light themes, sandy-orange accent, 4 languages: French, English, Spanish, Italian).
+
+All Git operations run locally via `git` and GitHub Pull Requests run through your authenticated `gh` CLI.
+
+![mGIT main window](images/screenshot-dark.png)
+
+---
+
+## 2. Core Features
+
+- **Repositories**: add local folders, scan a parent directory for Git repositories, clone from GitHub, or initialize a new repository.
+- **Changes & Diff**: real-time file filter, per-file staging checkboxes, unified and side-by-side diff modes, per-hunk `Stage hunk` and `Discard`, commit summary/description, undo last commit (`reset --soft HEAD~1`), and stash push/pop.
+- **History & Branches**: commit search, SHA copy, revert, and floating branch popover (checkout, create, merge, delete).
+- **Pull Requests**: list open PRs via `gh`, inspect checks, checkout PR branch, and create new PRs.
+- **Silent Mode**: starts without opening a window or stealing focus, keeps the local Unix socket bridge (`mgit.sock`) running when the window is closed, and reopens on Dock click or `mgit ui show`.
+
+![mGIT Settings CLI & MCP](images/settings-light.png)
+
+---
+
+## 3. CLI & MCP Setup
+
+### Install the `mgit` CLI
+Open **Settings → CLI & MCP** and click **Install in PATH**, or create the symlink manually:
+
+```sh
+ln -sf "/Users/stephan/Applications/Applications Personnelles/mGIT.app/Contents/MacOS/mgit-cli" /usr/local/bin/mgit
+```
+
+### MCP Configuration (Antigravity, Claude, Gemini)
+
+```json
+{
+  "mcpServers": {
+    "mgit": {
+      "command": "/Users/stephan/Applications/Applications Personnelles/mGIT.app/Contents/MacOS/mgit-cli",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+### Safety & Audit
+- Force-push, hard reset, and destructive clean commands are not exposed.
+- `mgit_push`, `mgit_discard`, and `mgit_delete_branch` require confirmation when the guard is enabled (blocked cleanly in silent/headless mode).
+- Every CLI and MCP call is appended to `~/Library/Application Support/mGIT/agent_calls.jsonl` and readable via `mgit logs` or `mgit_agent_logs`.
+
+### Main Commands & Tools
+
+- **Repositories & UI**: `repos` / `mgit_list_repos`, `open` / `mgit_select_repo`, `add` / `mgit_add_repo`, `clone` / `mgit_clone_repo`, `ui <changes|history|prs|show|hide>` / `mgit_open_view`, `logs` / `mgit_agent_logs`
+- **Read**: `status` / `mgit_status`, `diff` / `mgit_diff`, `log` / `mgit_log`, `show` / `mgit_show_commit`
+- **Write**: `stage` / `mgit_stage`, `unstage` / `mgit_unstage`, `discard` / `mgit_discard`, `commit` / `mgit_commit`, `undo` / `mgit_undo_last_commit`
+- **Branches, Stash & Remote**: `branches` / `mgit_list_branches`, `branch` / `mgit_create_branch`, `checkout` / `mgit_checkout_branch`, `merge` / `mgit_merge_branch`, `stash` / `mgit_stash_*`, `fetch` / `pull` / `push`, `pr list|create` / `mgit_list_prs|mgit_create_pr`
+
+---
+
+## About
+
+- **Authors**: Starbudweiser & Gemini (Google)
+- **Collection**: DESKTOP MAC TOOLKIT
+- **License**: MIT. © 2026 Starbudweiser.
+- **Disclaimer**: Provided as is, without warranty. Inspired by GitHub Desktop, not affiliated with GitHub, Inc.
+- **Support**: https://github.com/sponsors/starbudweiser

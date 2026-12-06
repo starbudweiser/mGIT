@@ -1,0 +1,88 @@
+# mGIT — Guide utilisateur
+
+Version 1.0.0 · macOS 14+ (Apple Silicon) · DESKTOP MAC TOOLKIT
+
+---
+
+## 1. Présentation
+
+mGIT est un client Git natif pour macOS conçu pour deux usages complémentaires :
+
+1. **Pilotage par agents IA et scripts** via le serveur MCP intégré (`mgit mcp`) et le binaire CLI (`mgit`), avec garde-fou de sécurité sur les actions irréversibles et journalisation complète.
+2. **Contrôle visuel rapide** dans une interface native SwiftUI/AppKit au design Flat Mat (thèmes Sombre et Clair sable, accent orange sable, 4 langues : français, anglais, espagnol, italien).
+
+mGIT s'appuie directement sur `git` (local) et `gh` (GitHub CLI authentifié pour les Pull Requests). Aucune donnée ne transite par un serveur tiers.
+
+---
+
+## 2. Installation et premier lancement
+
+- L'application est installée dans `~/Applications/Applications Personnelles/mGIT.app`, signée et notarisée (Developer ID).
+- Au premier lancement sans dépôt enregistré, l'écran d'accueil propose trois entrées :
+  - **Ajouter un dépôt local** : sélectionne un dossier contenant `.git`.
+  - **Scanner un dossier** : détecte automatiquement tous les dépôts Git d'un répertoire (par exemple `APPLICATIONS`).
+  - **Cloner GitHub** / **Nouveau dépôt** : clone une URL ou un identifiant `utilisateur/depot`, ou initialise un nouveau dépôt `main`.
+
+---
+
+## 3. Interface principale
+
+![Fenêtre principale mGIT en mode sombre](images/screenshot-dark.png)
+
+### Barre supérieure
+Alignée sur la même ligne horizontale que les trois boutons de fenêtre macOS :
+- **Dépôt courant** : ouvre la feuille des dépôts (locaux, scan, clonage, création).
+- **Branche courante** : ouvre la bulle de gestion des branches (changer, créer, fusionner, supprimer).
+- **Synchronisation** : adapte son libellé à l'état du dépôt (`Publier la branche`, `Pousser origin ↑ N`, `Tirer origin ↓ N` ou `Actualiser`).
+- **Raccourcis à droite** : `PR` (Pull Requests GitHub), `>_` (ouvrir dans le Terminal), `⚙` (Réglages).
+
+### Colonne gauche (320 px)
+- **Onglet Modifications** : filtre en temps réel, case globale de sélection, liste des fichiers avec indicateurs pastel (`M` modifié, `A` ajouté, `D` supprimé) et compteurs `+N −M`.
+- **Zone de commit** : résumé obligatoire, description facultative, bouton `Valider sur <branche>`, liens `Annuler le dernier commit` (`reset --soft HEAD~1`) et `Remiser (Stash)` / `Restaurer le stash`.
+- **Onglet Historique** : recherche dans les commits par message, auteur ou SHA court.
+
+### Zone principale (Diff, Historique, Pull Requests)
+- **Diff unifié ou côte à côte** : bascule instantanée en haut à droite, coloration pastel des ajouts/suppressions, numéros de ligne alignés (`tabular-nums`).
+- **Actions par bloc (hunk)** : `Indexer ce bloc` (`git apply --cached`) et `Écarter` (`git apply -R`) directement dans l'en-tête de chaque bloc `@@`.
+- **Barre d'état** : branche amont, avance/retard, état du pont `CLI / MCP actif`, encodage et version de `git`.
+
+![Fenêtre principale mGIT en mode clair sable](images/screenshot-light.png)
+
+---
+
+## 4. Réglages et mode silencieux
+
+Ouvrir avec `⌘,` ou le bouton `⚙` en haut à droite.
+
+![Fenêtre Réglages CLI et MCP](images/settings-dark.png)
+
+- **Général** : choix du thème (`Clair sable`, `Sombre`, `Auto`), langue (`Système`, `Français`, `English`, `Español`, `Italiano`), éditeur externe (`Cursor`, `Visual Studio Code`, `Xcode`, `Zed`, `TextEdit`).
+- **Git** : lecture de l'identité globale (`user.name`, `user.email`) et de l'état du compte GitHub `gh`.
+- **CLI & MCP** :
+  - **Installer dans le PATH** : crée le lien symbolique `/usr/local/bin/mgit` (ou `~/.local/bin/mgit`) vers `mGIT.app/Contents/MacOS/mgit-cli`.
+  - **Activer le pont CLI / MCP temps réel** : écoute sur `~/Library/Application Support/mGIT/mgit.sock` (permissions `0600`).
+  - **Mode silencieux (arrière-plan)** : démarre sans ouvrir de fenêtre ni prendre le focus, et garde le pont actif après fermeture de la fenêtre (`⌘W`). Un clic sur l'icône du Dock ou la commande `mgit ui show` rouvre l'interface à tout moment.
+  - **Confirmer avant push ou action destructrice** : demande une validation explicite dans mGIT avant `push`, `discard` ou suppression de branche via MCP. En mode silencieux sans fenêtre visible, ces actions sont bloquées par sécurité.
+- **Mises à jour** : recherche quotidienne dans les releases GitHub `starbudweiser/mGIT`, vérification de la signature Developer ID (`35KLMK53PN`) et installation automatique optionnelle.
+
+---
+
+## 5. Raccourcis et fichiers de données
+
+| Élément | Emplacement |
+| --- | --- |
+| Application installée | `~/Applications/Applications Personnelles/mGIT.app` |
+| Binaire CLI / MCP | `mGIT.app/Contents/MacOS/mgit-cli` |
+| Liste des dépôts | `~/Library/Application Support/mGIT/repositories.json` |
+| Socket Unix local | `~/Library/Application Support/mGIT/mgit.sock` |
+| Journal des appels agents | `~/Library/Application Support/mGIT/agent_calls.jsonl` |
+| Données de l'édition Dev | `~/Library/Application Support/mGIT Dev/` |
+
+---
+
+## À propos
+
+- **Auteurs** : Starbudweiser & Gemini (Google)
+- **Collection** : DESKTOP MAC TOOLKIT
+- **Licence** : MIT. © 2026 Starbudweiser.
+- **Soutenir le projet** : https://github.com/sponsors/starbudweiser
