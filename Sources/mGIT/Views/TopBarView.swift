@@ -14,9 +14,9 @@ struct TopBarView: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            // Colonne gauche : 320 px, alignée sur la barre latérale ; départ du nom à 104 px du bord gauche
-            HStack(spacing: 10) {
-                Spacer().frame(width: 96)
+            // Colonne gauche : 320 px, alignée sur la barre latérale ; départ du nom à 84 px du bord gauche
+            HStack(spacing: 0) {
+                Spacer().frame(width: 76)
                 Theme.brandedAppName(size: 15, weight: .bold)
                 Spacer()
             }

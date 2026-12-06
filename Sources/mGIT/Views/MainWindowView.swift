@@ -8,13 +8,14 @@ struct MainWindowView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
 
-            VStack(spacing: 8) {
+            VStack(spacing: 0) {
                 TopBarView(state: state) {
                     SettingsWindowController.shared.show()
                 }
 
                 if let guardReq = state.pendingGuard {
                     agentGuardBanner(guardReq)
+                        .padding(.bottom, 8)
                 }
 
                 if let err = state.errorBanner {
@@ -31,6 +32,7 @@ struct MainWindowView: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
                     .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.errBg))
+                    .padding(.bottom, 8)
                 }
 
                 if state.currentRepo == nil {
