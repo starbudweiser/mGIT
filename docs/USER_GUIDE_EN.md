@@ -22,7 +22,10 @@ All Git operations run locally via `git` and GitHub Pull Requests run through yo
 - **Repositories**: add local folders, scan a parent directory for Git repositories, clone from GitHub, or initialize a new repository.
 - **Changes & Diff**: real-time file filter, per-file staging checkboxes, unified and side-by-side diff modes, per-hunk `Stage hunk` and `Discard`, commit summary/description, undo last commit (`reset --soft HEAD~1`), and stash push/pop.
 - **History & Branches**: commit search, SHA copy, revert, and floating branch popover (checkout, create, merge, delete).
+- **Visual Commit Map (GitUp style) & Sliding Drawer**: full-width topological graph with pastel 4 px Bézier tracks, lane header pills, large glowing `HEAD` node, spring-animated 540 px slide-over commit inspector, dynamic topbar alignment, Undo/Redo operation stack, Squash, Reflog popover, Cherry-pick, Rebase, Reset (`soft`/`mixed`), and Tags.
 - **Pull Requests**: list open PRs via `gh`, inspect checks, checkout PR branch, and create new PRs.
+
+![mGIT Visual Commit Map with sliding drawer](images/map-drawer-open.png)
 - **Silent Mode**: starts without opening a window or stealing focus, keeps the local Unix socket bridge (`mgit.sock`) running when the window is closed, and reopens on Dock click or `mgit ui show`.
 
 ![mGIT Settings CLI & MCP](images/settings-light.png)

@@ -63,8 +63,20 @@ Par rapport à l'exécution directe de commandes shell `git` :
 | `open <dépôt\|chemin>` | `mgit_select_repo` | Sélectionne un dépôt actif |
 | `add <chemin>` | `mgit_add_repo` | Ajoute un dépôt local au registre |
 | `clone <url> <dest>` | `mgit_clone_repo` | Clone un dépôt et l'enregistre |
-| `ui <changes\|history\|prs\|show\|hide> [--file <chemin>]` | `mgit_open_view` | Change la vue, affiche un fichier ou masque/affiche la fenêtre |
+| `ui <changes\|history\|map\|prs\|show\|hide> [--file <chemin>]` | `mgit_open_view` | Change la vue (dont la Carte GitUp), affiche un fichier ou masque/affiche la fenêtre |
 | `logs [-n 20] [--json]` | `mgit_agent_logs` | Lit les derniers appels enregistrés dans `agent_calls.jsonl` |
+
+### Carte visuelle et commandes GitUp
+
+| Commande CLI (`mgit …`) | Outil MCP | Rôle |
+| --- | --- | --- |
+| `graph [-n 120] [--json]` | `mgit_graph` | Graphe topologique complet (nœuds, pistes, arêtes, badges refs) |
+| `cherry-pick <sha>` | `mgit_cherry_pick` | Applique un commit précis sur la branche courante |
+| `rebase <cible>` | `mgit_rebase` | Rebase la branche courante (protégé en MCP) |
+| `reset <sha> [--soft\|--mixed]` | `mgit_reset` | Déplace `HEAD` vers un commit (`mixed` protégé en MCP) |
+| `squash <nb> -m <msg>` | `mgit_squash` | Fusionne les N derniers commits en un seul |
+| `tag [list\|create <nom> [sha]\|delete <nom>]` | `mgit_list_tags`, `mgit_create_tag`, `mgit_delete_tag` | Gestion des tags (`delete` protégé en MCP) |
+| `reflog [-n 25] [--json]` | `mgit_reflog` | Historique des déplacements `HEAD` |
 
 ### Lecture Git
 

@@ -29,12 +29,19 @@ mGIT s'appuie directement sur `git` (local) et `gh` (GitHub CLI authentifié pou
 
 ![Fenêtre principale mGIT en mode sombre](images/screenshot-dark.png)
 
-### Barre supérieure
-Alignée sur la même ligne horizontale que les trois boutons de fenêtre macOS :
-- **Dépôt courant** : ouvre la feuille des dépôts (locaux, scan, clonage, création).
-- **Branche courante** : ouvre la bulle de gestion des branches (changer, créer, fusionner, supprimer).
-- **Synchronisation** : adapte son libellé à l'état du dépôt (`Publier la branche`, `Pousser origin ↑ N`, `Tirer origin ↓ N` ou `Actualiser`).
-- **Raccourcis à droite** : `PR` (Pull Requests GitHub), `>_` (ouvrir dans le Terminal), `⚙` (Réglages).
+### Barre supérieure dynamique
+Alignée sur la même ligne horizontale que les trois boutons de fenêtre macOS, elle adapte automatiquement la position de ses pastilles à la vue active :
+- En vue 2 colonnes (**Modifications**, **Historique**, **Pull Requests**), les pastilles `Dépôt courant` et `Branche courante` s'alignent sur le bord gauche de la zone principale (`328 px`).
+- En vue **Carte visuelle** pleine largeur, elles glissent en ressort pour se rapprocher juste après `mGIT`.
+- **Raccourcis à droite** : `Carte` (mapping visuel GitUp), `PR` (Pull Requests GitHub), `>_` (ouvrir dans le Terminal), `⚙` (Réglages).
+
+### Carte visuelle (façon GitUp) et tiroir droit glissant
+Accessible par l'icône de graphe à gauche de `PR` (ou `mgit ui map`) :
+- **Graphe topologique pleine largeur** : en-têtes de pistes colorées (`main`, branches locales), pistes espacées avec courbes de Bézier `4 px` en palette pastel, gros nœuds cerclés avec halo sur `HEAD`, connecteurs horizontaux et lignes à 2 niveaux (sujet + badges, SHA + auteur + date).
+- **Tiroir droit glissant (`540 px`)** : s'ouvre en ressort au clic sur n'importe quel commit (ou via le bouton `Inspecteur`) par-dessus la Carte, avec 6 actions directes (`Checkout`, `Branche ici`, `Tag`, `Cherry-pick`, `Rebase ici`, `Reset soft`) et le diff complet du commit.
+- **Undo / Redo, Squash & Reflog** : pile d'annulation/rétablissement des opérations Git dans la barre d'outils de la Carte, bouton `Squash (2)` et popover `Reflog` pour restaurer un état `HEAD@{n}` en un clic.
+
+![Carte visuelle GitUp avec tiroir droit glissant](images/map-drawer-open.png)
 
 ### Colonne gauche (320 px)
 - **Onglet Modifications** : filtre en temps réel, case globale de sélection, liste des fichiers avec indicateurs pastel (`M` modifié, `A` ajouté, `D` supprimé) et compteurs `+N −M`.
