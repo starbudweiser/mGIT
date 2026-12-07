@@ -10,10 +10,7 @@ mkdir -p dist
 ZIP="dist/mGIT-${VERSION}.zip"
 rm -f "$ZIP"
 
-NOTARIZE="/Volumes/OWC 6To/TAF/DEV/_TOOLS/notarize_app.sh"
-if [ -x "$NOTARIZE" ]; then
-  "$NOTARIZE" "mGIT.app"
-fi
-
-ditto -c -k --sequesterRsrc --keepParent "mGIT.app" "$ZIP"
+# L'archive publiée est celle de la copie notarisée et agrafée, pas celle de l'appli locale.
+DIST="$PWD/dist/notarized" "/Volumes/OWC 6To/TAF/DEV/_TOOLS/notarize_app.sh" "mGIT.app"
+cp dist/notarized/mGIT.zip "$ZIP"
 echo "Archive prête : $ZIP"

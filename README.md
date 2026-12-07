@@ -15,6 +15,7 @@ Personal Git client for macOS with a CLI (`mgit`) and a built-in MCP server (`mg
 
 - Native macOS SwiftUI / AppKit interface in Flat Mat design (pastel palette, sandy-orange accent, Dark and Sand Light themes).
 - Four languages: French, English, Spanish, Italian.
+- Highly legible font (Atkinson Hyperlegible Next), text size from 100 to 150% and interface size from 90 to 150% (⌥ + / ⌥ − / ⌥ 0).
 - Repository management (local folders, folder scan, GitHub clone, new repository).
 - Changes list with per-file and per-hunk staging/discard, unified and side-by-side diff viewer, commit, amend, undo last commit, and stash.
 - Commit history viewer, branch creation/checkout/merge/delete, and GitHub Pull Requests via `gh`.
