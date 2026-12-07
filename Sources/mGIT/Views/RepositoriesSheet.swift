@@ -28,10 +28,10 @@ struct RepositoriesSheetView: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L.t("repo.title"))
-                            .font(.system(size: 19, weight: .bold))
+                            .font(.app(size: 19, weight: .bold))
                             .foregroundColor(Theme.text)
                         Text(L.t("repo.subtitle"))
-                            .font(.system(size: 12.5))
+                            .font(.app(size: 12.5))
                             .foregroundColor(Theme.textSecondary)
                     }
                     Spacer()
@@ -75,7 +75,7 @@ struct RepositoriesSheetView: View {
             tab = index
         } label: {
             Text(title)
-                .font(.system(size: 11.5, weight: .medium))
+                .font(.app(size: 11.5, weight: .medium))
                 .foregroundColor(tab == index ? Theme.text : Theme.textSecondary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 5)
@@ -88,14 +88,14 @@ struct RepositoriesSheetView: View {
         VStack(spacing: 10) {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 12))
+                    .font(.app(size: 12))
                     .foregroundColor(Theme.textSecondary)
                 TextField(L.t("filter.repos"), text: $query)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 12.5))
+                    .font(.app(size: 12.5))
             }
             .padding(.horizontal, 12)
-            .frame(height: 34)
+            .textHeight(34)
             .background(Capsule().fill(Theme.control))
 
             ScrollView {
@@ -108,16 +108,16 @@ struct RepositoriesSheetView: View {
                                 .frame(width: 34, height: 34)
                                 .overlay(
                                     Text(repo.monogram)
-                                        .font(.system(size: 12, weight: .bold))
+                                        .font(.app(size: 12, weight: .bold))
                                         .foregroundColor(Theme.onAccent)
                                 )
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(repo.name)
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .font(.app(size: 13, weight: .semibold))
                                     .foregroundColor(Theme.text)
                                     .lineLimit(1)
                                 Text(repo.path)
-                                    .font(.system(size: 11, design: .monospaced))
+                                    .font(.app(size: 11, design: .monospaced))
                                     .foregroundColor(Theme.textSecondary)
                                     .lineLimit(1)
                                     .truncationMode(.middle)
@@ -127,10 +127,10 @@ struct RepositoriesSheetView: View {
                                 state.selectRepository(repo)
                             }
                             .buttonStyle(.plain)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.app(size: 12, weight: .semibold))
                             .foregroundColor(Theme.onAccent)
                             .padding(.horizontal, 12)
-                            .frame(height: 28)
+                            .textHeight(28)
                             .background(Capsule().fill(Theme.accent))
                         }
                         .padding(10)
@@ -153,7 +153,7 @@ struct RepositoriesSheetView: View {
 
             HStack {
                 Text(destinationURL.path)
-                    .font(.system(size: 11.5, design: .monospaced))
+                    .font(.app(size: 11.5, design: .monospaced))
                     .foregroundColor(Theme.textSecondary)
                     .lineLimit(1)
                 Spacer()
@@ -166,10 +166,10 @@ struct RepositoriesSheetView: View {
                 Task { await state.cloneRepository(urlString: cloneURL, destinationParent: destinationURL) }
             }
             .buttonStyle(.plain)
-            .font(.system(size: 12.5, weight: .semibold))
+            .font(.app(size: 12.5, weight: .semibold))
             .foregroundColor(Theme.onAccent)
             .padding(.horizontal, 16)
-            .frame(height: 34)
+            .textHeight(34)
             .background(Capsule().fill(Theme.accent))
             .disabled(cloneURL.trimmingCharacters(in: .whitespaces).isEmpty)
         }
@@ -184,7 +184,7 @@ struct RepositoriesSheetView: View {
 
             HStack {
                 Text(destinationURL.path)
-                    .font(.system(size: 11.5, design: .monospaced))
+                    .font(.app(size: 11.5, design: .monospaced))
                     .foregroundColor(Theme.textSecondary)
                     .lineLimit(1)
                 Spacer()
@@ -197,10 +197,10 @@ struct RepositoriesSheetView: View {
                 Task { await state.createNewRepository(name: newRepoName, parent: destinationURL) }
             }
             .buttonStyle(.plain)
-            .font(.system(size: 12.5, weight: .semibold))
+            .font(.app(size: 12.5, weight: .semibold))
             .foregroundColor(Theme.onAccent)
             .padding(.horizontal, 16)
-            .frame(height: 34)
+            .textHeight(34)
             .background(Capsule().fill(Theme.accent))
             .disabled(newRepoName.trimmingCharacters(in: .whitespaces).isEmpty)
         }
@@ -243,7 +243,7 @@ struct EmptyWelcomeView: View {
                     .foregroundColor(Theme.separator)
                     .overlay(
                         Text(L.t("welcome.empty_side"))
-                            .font(.system(size: 12))
+                            .font(.app(size: 12))
                             .foregroundColor(Theme.textSecondary)
                             .multilineTextAlignment(.center)
                             .padding()
@@ -253,10 +253,10 @@ struct EmptyWelcomeView: View {
                     state.showRepositoriesSheet = true
                 } label: {
                     Text("+ \(L.t("repo.add_folder"))")
-                        .font(.system(size: 12.5, weight: .medium))
+                        .font(.app(size: 12.5, weight: .medium))
                         .foregroundColor(Theme.text)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 34)
+                        .textHeight(34)
                         .background(Capsule().fill(Theme.control))
                 }
                 .buttonStyle(.plain)
@@ -272,14 +272,14 @@ struct EmptyWelcomeView: View {
                     .frame(width: 84, height: 84)
                     .overlay(
                         Text("mG")
-                            .font(.system(size: 32, weight: .heavy))
+                            .font(.app(size: 32, weight: .heavy))
                             .foregroundColor(Theme.onAccent)
                     )
 
                 Theme.brandedAppName(size: 24, weight: .bold)
 
                 Text(L.t("app.tagline"))
-                    .font(.system(size: 13.5))
+                    .font(.app(size: 13.5))
                     .foregroundColor(Theme.textSecondary)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 420)
@@ -288,16 +288,16 @@ struct EmptyWelcomeView: View {
                     state.showRepositoriesSheet = true
                 } label: {
                     Text(L.t("welcome.add_btn"))
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.app(size: 13, weight: .semibold))
                         .foregroundColor(Theme.onAccent)
                         .padding(.horizontal, 20)
-                        .frame(height: 36)
+                        .textHeight(36)
                         .background(Capsule().fill(Theme.accent))
                 }
                 .buttonStyle(.plain)
 
                 Text(L.t("welcome.quick"))
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.app(size: 11, weight: .semibold))
                     .foregroundColor(Theme.textSecondary)
                     .padding(.top, 8)
 
@@ -332,11 +332,11 @@ struct EmptyWelcomeView: View {
                     .frame(width: 34, height: 34)
                     .overlay(
                         Image(systemName: icon)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.app(size: 15, weight: .semibold))
                             .foregroundColor(Theme.accentText)
                     )
                 Text(title)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.app(size: 12, weight: .medium))
                     .foregroundColor(Theme.text)
             }
             .frame(width: 128, height: 92)

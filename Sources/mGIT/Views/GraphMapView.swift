@@ -23,7 +23,7 @@ struct GraphMapView: View {
         }
     }
 
-    private let rowHeight: CGFloat = 56
+    private var rowHeight: CGFloat { (56 * Look.textScale).rounded() }
     private let laneSpacing: CGFloat = 46
     private let leftPadding: CGFloat = 34
     private let drawerWidth: CGFloat = 540
@@ -74,7 +74,7 @@ struct GraphMapView: View {
                 if state.commitGraph.nodes.isEmpty {
                     Spacer()
                     Text(L.t("history.empty"))
-                        .font(.system(size: 13))
+                        .font(.app(size: 13))
                         .foregroundColor(Theme.textSecondary)
                     Spacer()
                 } else {
@@ -110,14 +110,14 @@ struct GraphMapView: View {
         HStack(spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 12))
+                    .font(.app(size: 12))
                     .foregroundColor(Theme.textSecondary)
                 TextField(L.t("map.search"), text: $state.graphSearch)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 12))
+                    .font(.app(size: 12))
             }
             .padding(.horizontal, 11)
-            .frame(width: 260, height: 30)
+            .textFrame(width: 260, height: 30)
             .background(Capsule().fill(Theme.control))
 
             Spacer()
@@ -159,13 +159,13 @@ struct GraphMapView: View {
             } label: {
                 HStack(spacing: 5) {
                     Image(systemName: "sidebar.right")
-                        .font(.system(size: 11.5, weight: .semibold))
+                        .font(.app(size: 11.5, weight: .semibold))
                     Text(isDrawerOpen ? "✕" : L.t("map.inspector"))
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.app(size: 12, weight: .semibold))
                 }
                 .foregroundColor(isDrawerOpen ? Theme.onAccent : Theme.accentText)
                 .padding(.horizontal, 11)
-                .frame(height: 28)
+                .textHeight(28)
                 .background(Capsule().fill(isDrawerOpen ? Theme.accent : Theme.accentBg))
             }
             .buttonStyle(.plain)
@@ -181,7 +181,7 @@ struct GraphMapView: View {
                 HStack(spacing: 6) {
                     Circle().fill(item.color).frame(width: 8, height: 8)
                     Text(item.name)
-                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        .font(.app(size: 11, weight: .bold, design: .monospaced))
                         .foregroundColor(item.color)
                 }
                 .padding(.horizontal, 10)
@@ -190,7 +190,7 @@ struct GraphMapView: View {
             }
             Spacer()
             Text(L.t("map.stats", state.commitGraph.nodes.count, state.commitGraph.maxLanes))
-                .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                .font(.app(size: 11, weight: .semibold).monospacedDigit())
                 .foregroundColor(Theme.textSecondary)
         }
         .padding(.horizontal, 16)
@@ -293,7 +293,7 @@ struct GraphMapView: View {
                                         refPill(badge)
                                     }
                                     Text(node.subject)
-                                        .font(.system(size: 13, weight: selected || node.isHead ? .semibold : .medium))
+                                        .font(.app(size: 13, weight: selected || node.isHead ? .semibold : .medium))
                                         .foregroundColor(Theme.text)
                                         .lineLimit(1)
                                         .truncationMode(.tail)
@@ -301,17 +301,17 @@ struct GraphMapView: View {
                                 }
                                 HStack(spacing: 10) {
                                     Text(node.shortSha)
-                                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                                        .font(.app(size: 11, weight: .semibold, design: .monospaced))
                                         .foregroundColor(Theme.accentText)
                                         .fixedSize()
                                     Text(node.authorName)
-                                        .font(.system(size: 11))
+                                        .font(.app(size: 11))
                                         .foregroundColor(Theme.textSecondary)
                                         .lineLimit(1)
                                     Text("·")
                                         .foregroundColor(Theme.textTertiary)
                                     Text(node.relativeDate)
-                                        .font(.system(size: 11))
+                                        .font(.app(size: 11))
                                         .foregroundColor(Theme.textTertiary)
                                         .fixedSize()
                                 }
@@ -353,18 +353,18 @@ struct GraphMapView: View {
                         HStack(alignment: .top, spacing: 10) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(node.subject)
-                                    .font(.system(size: 14, weight: .bold))
+                                    .font(.app(size: 14, weight: .bold))
                                     .foregroundColor(Theme.text)
                                     .fixedSize(horizontal: false, vertical: true)
                                 HStack(spacing: 8) {
                                     Text(node.shortSha)
-                                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                                        .font(.app(size: 11, weight: .semibold, design: .monospaced))
                                         .foregroundColor(Theme.onAccent)
                                         .padding(.horizontal, 8)
                                         .padding(.vertical, 2)
                                         .background(Capsule().fill(Theme.accent))
                                     Text("\(node.authorName) · \(node.relativeDate)")
-                                        .font(.system(size: 11.5))
+                                        .font(.app(size: 11.5))
                                         .foregroundColor(Theme.textSecondary)
                                         .lineLimit(1)
                                 }
@@ -376,7 +376,7 @@ struct GraphMapView: View {
                                 }
                             } label: {
                                 Image(systemName: "xmark")
-                                    .font(.system(size: 11, weight: .bold))
+                                    .font(.app(size: 11, weight: .bold))
                                     .foregroundColor(Theme.textSecondary)
                                     .frame(width: 26, height: 26)
                                     .background(Circle().fill(Theme.control))
@@ -418,7 +418,7 @@ struct GraphMapView: View {
                             LazyVStack(alignment: .leading, spacing: 0) {
                                 ForEach(diff.hunks) { hunk in
                                     Text(hunk.header)
-                                        .font(.system(size: 11, design: .monospaced))
+                                        .font(.app(size: 11, design: .monospaced))
                                         .foregroundColor(Theme.accentText)
                                         .padding(.horizontal, 14)
                                         .padding(.vertical, 5)
@@ -433,14 +433,14 @@ struct GraphMapView: View {
                     } else {
                         Spacer()
                         Text(L.t("map.select_commit"))
-                            .font(.system(size: 12))
+                            .font(.app(size: 12))
                             .foregroundColor(Theme.textSecondary)
                         Spacer()
                     }
                 } else {
                     Spacer()
                     Text(L.t("map.select_commit"))
-                        .font(.system(size: 12.5))
+                        .font(.app(size: 12.5))
                         .foregroundColor(Theme.textSecondary)
                     Spacer()
                 }
@@ -458,12 +458,12 @@ struct GraphMapView: View {
     private func drawerActionBtn(_ title: String, accent: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.app(size: 11, weight: .semibold))
                 .foregroundColor(accent ? Theme.onAccent : Theme.text)
                 .lineLimit(1)
                 .fixedSize()
                 .padding(.horizontal, 9)
-                .frame(height: 27)
+                .textHeight(27)
                 .background(Capsule().fill(accent ? Theme.accent : Theme.control))
         }
         .buttonStyle(.plain)
@@ -480,7 +480,7 @@ struct GraphMapView: View {
             }
         }()
         return Text(badge.name)
-            .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+            .font(.app(size: 10.5, weight: .semibold, design: .monospaced))
             .foregroundColor(fg)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
@@ -512,17 +512,17 @@ struct GraphMapView: View {
     private var reflogPopover: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(L.t("map.reflog"))
-                .font(.system(size: 13, weight: .bold))
+                .font(.app(size: 13, weight: .bold))
                 .foregroundColor(Theme.text)
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(state.reflogEntries) { entry in
                         HStack(spacing: 8) {
                             Text(entry.shortSha)
-                                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                                .font(.app(size: 11, weight: .semibold, design: .monospaced))
                                 .foregroundColor(Theme.accentText)
                             Text(entry.action)
-                                .font(.system(size: 11.5))
+                                .font(.app(size: 11.5))
                                 .foregroundColor(Theme.text)
                                 .lineLimit(1)
                             Spacer()
@@ -531,7 +531,7 @@ struct GraphMapView: View {
                                 Task { await state.mapReset(to: entry.sha, mode: "soft") }
                             }
                             .buttonStyle(.plain)
-                            .font(.system(size: 10.5, weight: .semibold))
+                            .font(.app(size: 10.5, weight: .semibold))
                             .foregroundColor(Theme.onAccent)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
@@ -565,7 +565,7 @@ struct GraphMapView: View {
 
         return VStack(alignment: .leading, spacing: 12) {
             Text(title)
-                .font(.system(size: 15, weight: .bold))
+                .font(.app(size: 15, weight: .bold))
                 .foregroundColor(Theme.text)
             TextField(placeholder, text: $promptText)
                 .textFieldStyle(.plain)
@@ -587,10 +587,10 @@ struct GraphMapView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .font(.system(size: 12.5, weight: .semibold))
+                .font(.app(size: 12.5, weight: .semibold))
                 .foregroundColor(Theme.onAccent)
                 .padding(.horizontal, 16)
-                .frame(height: 32)
+                .textHeight(32)
                 .background(Capsule().fill(Theme.accent))
             }
         }

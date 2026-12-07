@@ -24,7 +24,7 @@ struct TopBarView: View {
                 Theme.brandedAppName(size: 15, weight: .bold)
                 Spacer()
             }
-            .frame(width: isFullWidthMode ? 148 : 320, height: 52)
+            .frame(width: isFullWidthMode ? 148 * max(1, Look.textScale * 0.88) : Look.sidebarWidth, height: WindowChrome.barHeight)
             .animation(.spring(response: 0.32, dampingFraction: 0.9), value: isFullWidthMode)
 
             // Colonne droite : pastilles alignées sur le bord gauche de la zone principale
@@ -35,30 +35,31 @@ struct TopBarView: View {
                     HStack(spacing: 8) {
                         RoundedRectangle(cornerRadius: 6, style: .continuous)
                             .fill(Theme.accent)
-                            .frame(width: 22, height: 22)
+                            .textFrame(width: 22, height: 22)
                             .overlay(
                                 Text(state.currentRepo?.monogram ?? "mG")
-                                    .font(.system(size: 10.5, weight: .bold))
+                                    .font(.app(size: 10.5, weight: .bold))
                                     .foregroundColor(Theme.onAccent)
                             )
                         VStack(alignment: .leading, spacing: 1) {
                             Text(L.t("topbar.repo"))
-                                .font(.system(size: 10.5, weight: .medium))
+                                .fixedSize()
+                                .font(.app(size: 10.5, weight: .medium))
                                 .foregroundColor(Theme.textSecondary)
                             HStack(spacing: 4) {
                                 Text(state.currentRepo?.name ?? L.t("topbar.no_repo"))
-                                    .font(.system(size: 12.5, weight: .semibold))
+                                    .font(.app(size: 12.5, weight: .semibold))
                                     .foregroundColor(Theme.text)
                                     .lineLimit(1)
                                     .fixedSize(horizontal: true, vertical: false)
                                 Image(systemName: "chevron.down")
-                                    .font(.system(size: 9, weight: .semibold))
+                                    .font(.app(size: 9, weight: .semibold))
                                     .foregroundColor(Theme.textSecondary)
                             }
                         }
                     }
                     .padding(.horizontal, 12)
-                    .frame(height: 36)
+                    .textHeight(36)
                     .background(Capsule().fill(state.showRepositoriesSheet ? Theme.selected : Theme.panel))
                     .overlay(Capsule().strokeBorder(Theme.separator, lineWidth: 0.5))
                 }
@@ -70,20 +71,21 @@ struct TopBarView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(L.t("topbar.branch"))
-                                .font(.system(size: 10.5, weight: .medium))
+                                .fixedSize()
+                                .font(.app(size: 10.5, weight: .medium))
                                 .foregroundColor(Theme.textSecondary)
                             HStack(spacing: 4) {
                                 Text(state.status.branch)
-                                    .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
+                                    .font(.app(size: 12.5, weight: .semibold, design: .monospaced))
                                     .foregroundColor(Theme.text)
                                     .lineLimit(1)
                                 Image(systemName: state.showBranchesPopover ? "chevron.up" : "chevron.down")
-                                    .font(.system(size: 9, weight: .semibold))
+                                    .font(.app(size: 9, weight: .semibold))
                                     .foregroundColor(Theme.textSecondary)
                             }
                         }
                         .padding(.horizontal, 12)
-                        .frame(height: 36)
+                        .textHeight(36)
                         .background(Capsule().fill(state.showBranchesPopover ? Theme.selected : Theme.panel))
                         .overlay(Capsule().strokeBorder(Theme.separator, lineWidth: 0.5))
                     }
@@ -104,16 +106,16 @@ struct TopBarView: View {
                                 ProgressView().controlSize(.small)
                             }
                             Text(syncLabel)
-                                .font(.system(size: 12.5, weight: .semibold))
+                                .font(.app(size: 12.5, weight: .semibold))
                             if state.status.upstream != nil {
                                 Text("↑ \(state.status.ahead) · ↓ \(state.status.behind)")
-                                    .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                                    .font(.app(size: 11, weight: .semibold).monospacedDigit())
                                     .opacity(0.82)
                             }
                         }
                         .foregroundColor(Theme.onAccent)
                         .padding(.horizontal, 14)
-                        .frame(height: 36)
+                        .textHeight(36)
                         .background(Capsule().fill(Theme.accent))
                     }
                     .buttonStyle(.plain)
@@ -177,7 +179,7 @@ struct TopBarView: View {
                 }
                 .padding(.trailing, 10)
             }
-            .frame(height: 52)
+            .frame(height: WindowChrome.barHeight)
         }
     }
 }
@@ -194,10 +196,10 @@ private struct CircleIconButton: View {
             Group {
                 if let systemName {
                     Image(systemName: systemName)
-                        .font(.system(size: 13.5, weight: .medium))
+                        .font(.app(size: 13.5, weight: .medium))
                 } else if let title {
                     Text(title)
-                        .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
+                        .font(.app(size: 11.5, weight: .semibold, design: .monospaced))
                 }
             }
             .foregroundColor(isActive ? Theme.accentText : Theme.textSecondary)

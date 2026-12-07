@@ -7,6 +7,13 @@ final class SettingsWindowController {
     static let shared = SettingsWindowController()
     private var window: NSWindow?
 
+    func applyZoom() {
+        guard let window else { return }
+        let zoom = WindowChrome.scale
+        let area = (window.screen ?? NSScreen.main)?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
+        window.setContentSize(NSSize(width: (640 * zoom).rounded(), height: min(680 * zoom, area.height - 20).rounded()))
+    }
+
     @discardableResult
     func show(silent: Bool = false) -> NSWindow {
         if let existing = window {
@@ -15,8 +22,8 @@ final class SettingsWindowController {
             return existing
         }
 
-        let hosting = NSHostingController(rootView: SettingsView(state: AppState.shared, updater: Updater.shared))
-        let win = NSWindow(
+        let hosting = NSHostingController(rootView: ZoomedRoot(state: AppState.shared) { SettingsView(state: AppState.shared, updater: Updater.shared) })
+        let win = ZoomableWindow(
             contentRect: NSRect(x: 0, y: 0, width: 640, height: 680),
             styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered,
@@ -34,10 +41,10 @@ final class SettingsWindowController {
         win.standardWindowButton(.miniaturizeButton)?.isHidden = true
         win.standardWindowButton(.zoomButton)?.isHidden = true
         win.contentViewController = hosting
-        win.setContentSize(NSSize(width: 640, height: 680))
+        self.window = win
+        applyZoom()
         win.mgitCenterOnMainWindow()
         if silent { win.orderBack(nil) } else { win.makeKeyAndOrderFront(nil) }
-        self.window = win
         return win
     }
 }
@@ -45,7 +52,6 @@ final class SettingsWindowController {
 struct SettingsView: View {
     @ObservedObject var state: AppState
     @ObservedObject var updater: Updater
-    @State private var selectedTab = 2
     @State private var copiedConfig = false
     @State private var showLogs = false
     @State private var cliInstalledPath: String? = SettingsView.detectInstalledCLI()
@@ -82,14 +88,14 @@ struct SettingsView: View {
                 settingsTab(icon: "arrow.triangle.2.circlepath", title: L.t("settings.tab.updates"), bg: Theme.warnBg, fg: Theme.warn, idx: 3)
                 Spacer()
             }
-            .frame(height: 76)
+            .textHeight(76)
             .background(Theme.panel.opacity(0.6))
             .overlay(alignment: .bottom) { Rectangle().fill(Theme.separator).frame(height: 0.5) }
             .ignoresSafeArea(.container, edges: .top)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    switch selectedTab {
+                    switch state.settingsTab {
                     case 0: generalTab
                     case 1: gitTab
                     case 2: mcpTab
@@ -100,28 +106,29 @@ struct SettingsView: View {
                 .padding(.vertical, 18)
             }
         }
-        .frame(width: 640, height: 680)
+        .frame(width: 640)
+        .frame(maxHeight: .infinity)
         .background(Theme.bg)
         .tint(Theme.accent)
     }
 
     private func settingsTab(icon: String, title: String, bg: Color, fg: Color, idx: Int) -> some View {
-        let active = selectedTab == idx
-        return Button { selectedTab = idx } label: {
+        let active = state.settingsTab == idx
+        return Button { state.settingsTab = idx } label: {
             VStack(spacing: 5) {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(active ? fg : bg)
                     .frame(width: 28, height: 28)
                     .overlay(
                         Image(systemName: icon)
-                            .font(.system(size: 13.5, weight: .semibold))
+                            .font(.app(size: 13.5, weight: .semibold))
                             .foregroundColor(active ? Theme.onAccent : fg)
                     )
                 Text(title)
-                    .font(.system(size: 11, weight: active ? .semibold : .medium))
+                    .font(.app(size: 11, weight: active ? .semibold : .medium))
                     .foregroundColor(active ? Theme.text : Theme.textSecondary)
             }
-            .frame(width: 92, height: 60)
+            .textFrame(width: 92, height: 60)
             .background(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(active ? Theme.selected : Color.clear)
@@ -132,7 +139,7 @@ struct SettingsView: View {
 
     private func sectionHeader(_ title: String, color: Color = Theme.accentText) -> some View {
         Text(title)
-            .font(.system(size: 12, weight: .semibold))
+            .font(.app(size: 12, weight: .semibold))
             .foregroundColor(color)
             .padding(.horizontal, 6)
     }
@@ -143,7 +150,7 @@ struct SettingsView: View {
             .frame(width: 28, height: 28)
             .overlay(
                 Image(systemName: systemName)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.app(size: 13, weight: .semibold))
                     .foregroundColor(fg)
             )
     }
@@ -164,6 +171,27 @@ struct SettingsView: View {
                     }
                     .padding(2)
                     .background(Capsule().fill(Theme.sunken))
+                }
+                rowDivider
+                settingsRow(
+                    icon: "textformat", iconBg: Theme.okBg, iconFg: Theme.ok,
+                    title: L.t("look.legible")
+                ) {
+                    SandToggle(isOn: $state.legibleFont)
+                }
+                rowDivider
+                settingsRow(
+                    icon: "textformat.size", iconBg: Theme.warnBg, iconFg: Theme.warn,
+                    title: L.t("look.textSize")
+                ) {
+                    sizeChoices(Look.textSizes, current: state.textSize) { state.textSize = $0 }
+                }
+                rowDivider
+                settingsRow(
+                    icon: "plus.magnifyingglass", iconBg: Theme.accentBg, iconFg: Theme.accentText,
+                    title: L.t("look.size")
+                ) {
+                    sizeChoices(InterfaceZoom.levels, current: state.interfaceZoom) { state.interfaceZoom = $0 }
                 }
                 rowDivider
                 settingsRow(
@@ -204,7 +232,7 @@ struct SettingsView: View {
         let active = state.themeMode == mode
         return Button { state.themeMode = mode } label: {
             Text(title)
-                .font(.system(size: 11.5, weight: active ? .semibold : .medium))
+                .font(.app(size: 11.5, weight: active ? .semibold : .medium))
                 .foregroundColor(active ? Theme.onAccent : Theme.textSecondary)
                 .padding(.horizontal, 11)
                 .padding(.vertical, 4)
@@ -223,7 +251,7 @@ struct SettingsView: View {
                     title: L.t("settings.git.name")
                 ) {
                     Text(state.gitUserName.isEmpty ? "—" : state.gitUserName)
-                        .font(.system(size: 12, design: .monospaced))
+                        .font(.app(size: 12, design: .monospaced))
                         .foregroundColor(Theme.text)
                 }
                 rowDivider
@@ -232,7 +260,7 @@ struct SettingsView: View {
                     title: L.t("settings.git.email")
                 ) {
                     Text(state.gitUserEmail.isEmpty ? "—" : state.gitUserEmail)
-                        .font(.system(size: 12, design: .monospaced))
+                        .font(.app(size: 12, design: .monospaced))
                         .foregroundColor(Theme.textSecondary)
                 }
                 rowDivider
@@ -241,7 +269,7 @@ struct SettingsView: View {
                     title: L.t("settings.git.gh")
                 ) {
                     Text(state.ghStatusText)
-                        .font(.system(size: 11.5, weight: .semibold))
+                        .font(.app(size: 11.5, weight: .semibold))
                         .foregroundColor(Theme.ok)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 3)
@@ -271,14 +299,14 @@ struct SettingsView: View {
                             HStack(spacing: 5) {
                                 if cliInstalledPath != nil {
                                     Image(systemName: "checkmark")
-                                        .font(.system(size: 10.5, weight: .bold))
+                                        .font(.app(size: 10.5, weight: .bold))
                                 }
                                 Text(cliInstalledPath != nil ? L.t("mcp.cli_installed") : L.t("mcp.cli_install"))
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(.app(size: 12, weight: .semibold))
                             }
                             .foregroundColor(cliInstalledPath != nil ? Theme.ok : Theme.onAccent)
                             .padding(.horizontal, 12)
-                            .frame(height: 30)
+                            .textHeight(30)
                             .background(Capsule().fill(cliInstalledPath != nil ? Theme.okBg : Theme.accent))
                         }
                         .buttonStyle(.plain)
@@ -297,7 +325,7 @@ struct SettingsView: View {
                             .fill(state.mcpBridgeRunning ? Theme.ok : Theme.err)
                             .frame(width: 7, height: 7)
                         Text(state.mcpBridgeRunning ? L.t("status.mcp_active") : L.t("status.mcp_off"))
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.app(size: 11, weight: .semibold))
                             .foregroundColor(state.mcpBridgeRunning ? Theme.ok : Theme.err)
                     }
                     .padding(.horizontal, 9)
@@ -347,7 +375,7 @@ struct SettingsView: View {
                     jsonLine("  }", color: Theme.textSecondary)
                     jsonLine("}", color: Theme.textSecondary)
                 }
-                .font(.system(size: 11.5, design: .monospaced))
+                .font(.app(size: 11.5, design: .monospaced))
                 .textSelection(.enabled)
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -360,13 +388,13 @@ struct SettingsView: View {
                     } label: {
                         HStack(spacing: 6) {
                             Image(systemName: "list.bullet.rectangle")
-                                .font(.system(size: 11.5))
+                                .font(.app(size: 11.5))
                             Text(L.t("mcp.logs", state.mcpLogs.count))
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.app(size: 12, weight: .medium))
                         }
                         .foregroundColor(Theme.lav)
                         .padding(.horizontal, 12)
-                        .frame(height: 30)
+                        .textHeight(30)
                         .background(Capsule().fill(Theme.lavBg))
                     }
                     .buttonStyle(.plain)
@@ -381,13 +409,13 @@ struct SettingsView: View {
                     } label: {
                         HStack(spacing: 6) {
                             Image(systemName: copiedConfig ? "checkmark" : "doc.on.doc")
-                                .font(.system(size: 11.5, weight: .semibold))
+                                .font(.app(size: 11.5, weight: .semibold))
                             Text(copiedConfig ? L.t("mcp.copied") : L.t("mcp.copy_config"))
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.app(size: 12, weight: .semibold))
                         }
                         .foregroundColor(copiedConfig ? Theme.ok : Theme.onAccent)
                         .padding(.horizontal, 14)
-                        .frame(height: 30)
+                        .textHeight(30)
                         .background(Capsule().fill(copiedConfig ? Theme.okBg : Theme.accent))
                     }
                     .buttonStyle(.plain)
@@ -397,22 +425,22 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         if state.mcpLogs.isEmpty {
                             Text(L.t("mcp.logs_empty"))
-                                .font(.system(size: 11.5))
+                                .font(.app(size: 11.5))
                                 .foregroundColor(Theme.textSecondary)
                         } else {
                             ForEach(state.mcpLogs.prefix(10)) { entry in
                                 HStack(spacing: 8) {
                                     Text(entry.source.uppercased())
-                                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                        .font(.app(size: 9.5, weight: .bold, design: .monospaced))
                                         .foregroundColor(Theme.lav)
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 2)
                                         .background(Capsule().fill(Theme.lavBg))
                                     Text(entry.method)
-                                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                                        .font(.app(size: 11, weight: .semibold, design: .monospaced))
                                         .foregroundColor(entry.succeeded ? Theme.ok : Theme.err)
                                     Text(entry.summary)
-                                        .font(.system(size: 11))
+                                        .font(.app(size: 11))
                                         .foregroundColor(Theme.textSecondary)
                                         .lineLimit(1)
                                     Spacer()
@@ -459,20 +487,20 @@ struct SettingsView: View {
                             Task { await updater.install() }
                         }
                         .buttonStyle(.plain)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.app(size: 12, weight: .semibold))
                         .foregroundColor(Theme.onAccent)
                         .padding(.horizontal, 12)
-                        .frame(height: 30)
+                        .textHeight(30)
                         .background(Capsule().fill(Theme.accent))
                     } else {
                         Button(L.t("upd.check")) {
                             Task { await updater.check() }
                         }
                         .buttonStyle(.plain)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.app(size: 12, weight: .semibold))
                         .foregroundColor(Theme.onAccent)
                         .padding(.horizontal, 12)
-                        .frame(height: 30)
+                        .textHeight(30)
                         .background(Capsule().fill(Theme.accent))
                     }
                 }
@@ -490,6 +518,33 @@ struct SettingsView: View {
         case .downloading: return L.t("upd.downloading")
         case .failed(let msg): return msg
         }
+    }
+
+    private func sizeChoices(_ values: [Double], current: Double, pick: @escaping (Double) -> Void) -> some View {
+        let area = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
+        let fits = InterfaceZoom.available(in: area, base: AppDelegate.baseSize)
+        let isZoom = values == InterfaceZoom.levels
+        return HStack(spacing: 2) {
+            ForEach(values, id: \.self) { value in
+                let active = abs(value - current) < 0.001
+                let allowed = !isZoom || fits.contains(value)
+                Button { pick(value) } label: {
+                    Text(InterfaceZoom.label(value))
+                        .font(.app(size: 11, weight: active ? .semibold : .medium))
+                        .foregroundColor(active ? Theme.text : Theme.textSecondary)
+                        .fixedSize()
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(active ? Theme.selected : Color.clear))
+                }
+                .buttonStyle(.plain)
+                .disabled(!allowed)
+                .opacity(allowed ? 1 : 0.4)
+                .help(allowed ? "" : L.t("look.sizeTooBig"))
+            }
+        }
+        .padding(2)
+        .background(Capsule().fill(Theme.sunken))
     }
 
     private var rowDivider: some View {
@@ -511,14 +566,13 @@ struct SettingsView: View {
             rowIcon(icon, bg: iconBg, fg: iconFg)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 12.5, weight: .medium))
+                    .font(.app(size: 12.5, weight: .medium))
                     .foregroundColor(Theme.text)
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(.system(size: 11.5))
+                        .font(.app(size: 11.5))
                         .foregroundColor(Theme.textSecondary)
-                        .lineLimit(2)
-                        .truncationMode(.middle)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer(minLength: 10)

@@ -92,8 +92,8 @@ public enum Theme {
     }
 
     public static func brandedAppName(size: CGFloat = 15, weight: Font.Weight = .bold) -> Text {
-        Text("m").foregroundColor(brand).font(.system(size: size, weight: weight))
-            + Text("GIT").foregroundColor(text).font(.system(size: size, weight: weight))
+        Text("m").foregroundColor(brand).font(.app(size: size, weight: weight))
+            + Text("GIT").foregroundColor(text).font(.app(size: size, weight: weight))
     }
 
     private static func dynamic(dark: Int, light: Int) -> NSColor {

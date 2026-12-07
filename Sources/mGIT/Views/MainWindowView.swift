@@ -21,7 +21,7 @@ struct MainWindowView: View {
                 if let err = state.errorBanner {
                     HStack {
                         Text(err)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.app(size: 12, weight: .medium))
                             .foregroundColor(Theme.err)
                             .lineLimit(2)
                         Spacer()
@@ -68,7 +68,7 @@ struct MainWindowView: View {
                 VStack {
                     Spacer()
                     Text(toast)
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.app(size: 12, weight: .medium))
                         .foregroundColor(Theme.text)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
@@ -87,10 +87,10 @@ struct MainWindowView: View {
                 .foregroundColor(Theme.warn)
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(L.t("mcp.guard.title")) (\(req.source))")
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(.app(size: 12.5, weight: .semibold))
                     .foregroundColor(Theme.text)
                 Text("\(req.action) — \(req.detail)")
-                    .font(.system(size: 11.5, design: .monospaced))
+                    .font(.app(size: 11.5, design: .monospaced))
                     .foregroundColor(Theme.textSecondary)
             }
             Spacer()
@@ -103,10 +103,10 @@ struct MainWindowView: View {
                 req.resume(true)
             }
             .buttonStyle(.plain)
-            .font(.system(size: 12, weight: .semibold))
+            .font(.app(size: 12, weight: .semibold))
             .foregroundColor(Theme.onAccent)
             .padding(.horizontal, 12)
-            .frame(height: 28)
+            .textHeight(28)
             .background(Capsule().fill(Theme.accent))
         }
         .padding(.horizontal, 14)

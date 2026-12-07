@@ -37,7 +37,7 @@ struct SidebarView: View {
                 }
             }
         }
-        .frame(width: 320)
+        .frame(width: Look.sidebarWidth)
         .matSurface(radius: 12, fill: Theme.panel)
     }
 
@@ -45,10 +45,10 @@ struct SidebarView: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Text(title)
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(.app(size: 12.5, weight: .semibold))
                 if let count {
                     Text("\(count)")
-                        .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                        .font(.app(size: 11, weight: .semibold).monospacedDigit())
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
                         .background(Capsule().fill(Theme.control))
@@ -57,7 +57,7 @@ struct SidebarView: View {
             }
             .foregroundColor(active ? Theme.text : Theme.textSecondary)
             .frame(maxWidth: .infinity)
-            .frame(height: 30)
+            .textHeight(30)
             .background(Capsule().fill(active ? Theme.selected : Color.clear))
         }
         .buttonStyle(.plain)
@@ -68,15 +68,15 @@ struct SidebarView: View {
             // Filtre en capsule
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 12))
+                    .font(.app(size: 12))
                     .foregroundColor(Theme.textSecondary)
                 TextField(L.t("filter.files"), text: $state.fileFilter)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 12))
+                    .font(.app(size: 12))
                     .foregroundColor(Theme.text)
             }
             .padding(.horizontal, 11)
-            .frame(height: 30)
+            .textHeight(30)
             .background(Capsule().fill(Theme.control))
             .padding(.horizontal, 10)
             .padding(.bottom, 8)
@@ -92,7 +92,7 @@ struct SidebarView: View {
                 .buttonStyle(.plain)
 
                 Text(L.t("changes.selected_count", state.stagedCount, state.status.changes.count))
-                    .font(.system(size: 11.5, weight: .semibold).monospacedDigit())
+                    .font(.app(size: 11.5, weight: .semibold).monospacedDigit())
                     .foregroundColor(Theme.textSecondary)
                 Spacer()
             }
@@ -106,13 +106,13 @@ struct SidebarView: View {
                 VStack(spacing: 6) {
                     Spacer()
                     Image(systemName: "checkmark.circle")
-                        .font(.system(size: 24))
+                        .font(.app(size: 24))
                         .foregroundColor(Theme.ok)
                     Text(L.t("changes.empty"))
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.app(size: 13, weight: .semibold))
                         .foregroundColor(Theme.text)
                     Text(L.t("changes.empty_sub"))
-                        .font(.system(size: 12))
+                        .font(.app(size: 12))
                         .foregroundColor(Theme.textSecondary)
                     Spacer()
                 }
@@ -152,7 +152,7 @@ struct SidebarView: View {
                     .foregroundColor(Theme.text)
                     .fontWeight(.medium)
             }
-            .font(.system(size: 12.5))
+            .font(.app(size: 12.5))
             .lineLimit(1)
             .truncationMode(.tail)
             .layoutPriority(1)
@@ -162,7 +162,7 @@ struct SidebarView: View {
 
             if file.additions > 0 || file.deletions > 0 {
                 Text("+\(file.additions) −\(file.deletions)")
-                    .font(.system(size: 11).monospacedDigit())
+                    .font(.app(size: 11).monospacedDigit())
                     .foregroundColor(Theme.textSecondary)
                     .fixedSize()
             }
@@ -170,7 +170,7 @@ struct SidebarView: View {
             StatusKindBadge(kind: file.kind)
         }
         .padding(.horizontal, 8)
-        .frame(height: 34)
+        .textHeight(34)
         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(isSelected ? Theme.selected : Color.clear))
         .contentShape(Rectangle())
         .onTapGesture {
@@ -182,21 +182,21 @@ struct SidebarView: View {
         VStack(spacing: 8) {
             TextField(L.t("commit.summary"), text: $state.commitSummary)
                 .textFieldStyle(.plain)
-                .font(.system(size: 12.5))
+                .font(.app(size: 12.5))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
                 .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.control))
 
             TextEditor(text: $state.commitDescription)
-                .font(.system(size: 12))
+                .font(.app(size: 12))
                 .scrollContentBackground(.hidden)
                 .padding(6)
-                .frame(height: 56)
+                .textHeight(56)
                 .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.control))
                 .overlay(alignment: .topLeading) {
                     if state.commitDescription.isEmpty {
                         Text(L.t("commit.description"))
-                            .font(.system(size: 12))
+                            .font(.app(size: 12))
                             .foregroundColor(Theme.textTertiary)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 10)
@@ -209,10 +209,10 @@ struct SidebarView: View {
             } label: {
                 let count = state.stagedCount > 0 ? state.stagedCount : state.status.changes.count
                 Text(L.t("commit.button", state.status.branch, count))
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(.app(size: 12.5, weight: .semibold))
                     .foregroundColor(Theme.onAccent)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 36)
+                    .textHeight(36)
                     .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.accent))
             }
             .buttonStyle(.plain)
@@ -224,7 +224,7 @@ struct SidebarView: View {
                     Task { await state.undoLastCommit() }
                 }
                 .buttonStyle(.plain)
-                .font(.system(size: 11.5))
+                .font(.app(size: 11.5))
                 .foregroundColor(Theme.accentText)
 
                 Spacer()
@@ -234,14 +234,14 @@ struct SidebarView: View {
                         Task { await state.stashPush() }
                     }
                     .buttonStyle(.plain)
-                    .font(.system(size: 11.5))
+                    .font(.app(size: 11.5))
                     .foregroundColor(Theme.accentText)
                 } else {
                     Button(L.t("commit.stash_pop")) {
                         Task { await state.stashPop() }
                     }
                     .buttonStyle(.plain)
-                    .font(.system(size: 11.5))
+                    .font(.app(size: 11.5))
                     .foregroundColor(Theme.accentText)
                 }
             }
@@ -255,14 +255,14 @@ struct SidebarView: View {
         VStack(spacing: 0) {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 12))
+                    .font(.app(size: 12))
                     .foregroundColor(Theme.textSecondary)
                 TextField(L.t("filter.commits"), text: $state.commitFilter)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 12))
+                    .font(.app(size: 12))
             }
             .padding(.horizontal, 11)
-            .frame(height: 30)
+            .textHeight(30)
             .background(Capsule().fill(Theme.control))
             .padding(.horizontal, 10)
             .padding(.bottom, 8)
@@ -271,7 +271,7 @@ struct SidebarView: View {
                 VStack {
                     Spacer()
                     Text(L.t("history.empty"))
-                        .font(.system(size: 12.5))
+                        .font(.app(size: 12.5))
                         .foregroundColor(Theme.textSecondary)
                     Spacer()
                 }
@@ -282,17 +282,17 @@ struct SidebarView: View {
                             let selected = state.selectedCommit?.sha == commit.sha
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(commit.subject)
-                                    .font(.system(size: 12.5, weight: .semibold))
+                                    .font(.app(size: 12.5, weight: .semibold))
                                     .foregroundColor(Theme.text)
                                     .lineLimit(1)
                                 HStack {
                                     Text("\(commit.authorName) · \(commit.relativeDate)")
-                                        .font(.system(size: 11))
+                                        .font(.app(size: 11))
                                         .foregroundColor(Theme.textSecondary)
                                         .lineLimit(1)
                                     Spacer()
                                     Text(commit.shortSha)
-                                        .font(.system(size: 11, design: .monospaced))
+                                        .font(.app(size: 11, design: .monospaced))
                                         .foregroundColor(Theme.textSecondary)
                                 }
                             }
@@ -324,7 +324,7 @@ struct CheckSquare: View {
             )
             .overlay(
                 Image(systemName: "checkmark")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.app(size: 9, weight: .bold))
                     .foregroundColor(Theme.onAccent)
                     .opacity(checked ? 1 : 0)
             )
@@ -342,7 +342,7 @@ struct StatusKindBadge: View {
             }
         }()
         Text(kind == .untracked ? "A" : kind.rawValue)
-            .font(.system(size: 10.5, weight: .bold))
+            .font(.app(size: 10.5, weight: .bold))
             .foregroundColor(fg)
             .frame(width: 18, height: 18)
             .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(bg))

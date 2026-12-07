@@ -3,10 +3,11 @@ import SwiftUI
 import mGITCore
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+    static let baseSize = NSSize(width: 960, height: 580)
     private var mainWindow: NSWindow?
     private var isCaptureLaunch: Bool {
-        CommandLine.arguments.contains("--capture") || CommandLine.arguments.contains("--capture-settings")
+        ["--capture", "--capture-settings", "--hold"].contains(where: CommandLine.arguments.contains)
     }
     private var isSilentLaunch: Bool {
         CommandLine.arguments.contains("--silent")
@@ -41,6 +42,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         buildMenuBar()
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let step = InterfaceZoom.shortcut(event) else { return event }
+            self?.zoomStep(step)
+            return nil
+        }
         createMainWindow(showImmediately: !isSilentLaunch)
 
         Task {
@@ -76,27 +82,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func createMainWindow(showImmediately: Bool) {
-        let hosting = NSHostingController(rootView: MainWindowView(state: AppState.shared))
-        let win = NSWindow(
+        let hosting = NSHostingController(rootView: ZoomedRoot(state: AppState.shared) { MainWindowView(state: AppState.shared) })
+        let win = ZoomableWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1180, height: 740),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
         win.title = "mGIT"
-        win.titleVisibility = .hidden
-        win.titlebarAppearsTransparent = true
-        let toolbar = NSToolbar(identifier: "fr.stephan.mgit.toolbar")
-        toolbar.showsBaselineSeparator = false
-        win.toolbar = toolbar
-        win.toolbarStyle = .unified
+        WindowChrome.apply(win)
         win.isMovableByWindowBackground = true
         win.backgroundColor = Theme.bgNS
-        win.minSize = NSSize(width: 900, height: 560)
         win.isReleasedWhenClosed = false
+        win.delegate = self
+        let zoom = effectiveZoom(for: win)
+        WindowChrome.scale = zoom
         win.contentViewController = hosting
-        win.setContentSize(NSSize(width: 1180, height: 740))
+        win.contentMinSize = NSSize(width: Self.baseSize.width * zoom, height: Self.baseSize.height * zoom)
+        let area = (NSScreen.main?.visibleFrame.size) ?? NSSize(width: 1440, height: 900)
+        win.setContentSize(NSSize(width: min(1180 * zoom, area.width).rounded(), height: min(740 * zoom, area.height).rounded()))
         win.mgitCenterOnPointerScreen()
+        DispatchQueue.main.async { WindowChrome.placeButtons(win) }
 
         if showImmediately {
             win.makeKeyAndOrderFront(nil)
@@ -108,6 +114,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         self.mainWindow = win
     }
+
+    func effectiveZoom(for window: NSWindow?) -> CGFloat {
+        let area = (window?.screen ?? NSScreen.main)?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
+        return CGFloat(InterfaceZoom.fitting(AppState.shared.interfaceZoom, in: area, base: Self.baseSize))
+    }
+
+    /// Police, taille du texte ou taille de l'interface changées.
+    func lookChanged() {
+        guard let win = mainWindow else { return }
+        InterfaceZoom.resize(win, to: effectiveZoom(for: win), base: Self.baseSize)
+        SettingsWindowController.shared.applyZoom()
+        AboutWindowController.shared.reset()
+    }
+
+    private func zoomStep(_ step: Int) {
+        let area = (mainWindow?.screen ?? NSScreen.main)?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
+        let allowed = InterfaceZoom.available(in: area, base: Self.baseSize)
+        AppState.shared.interfaceZoom = InterfaceZoom.next(from: Double(WindowChrome.scale), step: step, in: allowed)
+    }
+
+    @objc private func zoomIn() { zoomStep(1) }
+    @objc private func zoomOut() { zoomStep(-1) }
+    @objc private func zoomReset() { zoomStep(0) }
+
+    private func placeMainButtons(_ notification: Notification) {
+        if let win = notification.object as? NSWindow { WindowChrome.placeButtons(win) }
+    }
+    func windowDidResize(_ n: Notification) { placeMainButtons(n) }
+    func windowDidBecomeKey(_ n: Notification) { placeMainButtons(n) }
+    func windowDidResignKey(_ n: Notification) { placeMainButtons(n) }
+    func windowDidExitFullScreen(_ n: Notification) { placeMainButtons(n) }
 
     private func handleCaptureIfRequested() async {
         if let idx = CommandLine.arguments.firstIndex(of: "--capture-settings"),
@@ -170,6 +207,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         editItem.submenu = editMenu
         mainMenu.addItem(editItem)
+
+        let viewItem = NSMenuItem()
+        let viewMenu = NSMenu(title: L.t("menu.view"))
+        InterfaceZoom.addMenuItems(to: viewMenu, titles: (L.t("menu.zoomIn"), L.t("menu.zoomOut"), L.t("menu.zoomReset")),
+                                   target: self, actions: (#selector(zoomIn), #selector(zoomOut), #selector(zoomReset)))
+        viewItem.submenu = viewMenu
+        mainMenu.addItem(viewItem)
 
         NSApp.mainMenu = mainMenu
     }

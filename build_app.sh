@@ -26,6 +26,7 @@ chmod +x "$APP/Contents/MacOS/mGIT" "$APP/Contents/MacOS/mgit-cli"
 if [ -f assets/AppIcon.icns ]; then
   cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 fi
+cp -R Resources/fonts "$APP/Contents/Resources/fonts"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 
 if [ -n "${DEV:-}" ]; then

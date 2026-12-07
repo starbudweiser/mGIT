@@ -100,6 +100,20 @@ final class AppState: ObservableObject {
             objectWillChange.send()
         }
     }
+    @Published var legibleFont: Bool {
+        didSet { UserDefaults.standard.set(legibleFont, forKey: "legibleFont"); applyLook() }
+    }
+    @Published var textSize: Double {
+        didSet { UserDefaults.standard.set(textSize, forKey: "textSize"); applyLook() }
+    }
+    @Published var interfaceZoom: Double {
+        didSet { UserDefaults.standard.set(interfaceZoom, forKey: "interfaceZoom"); applyLook() }
+    }
+    @Published var settingsTab = 2
+    private func applyLook() {
+        Look.apply(legible: legibleFont, textScale: textSize)
+        (NSApp.delegate as? AppDelegate)?.lookChanged()
+    }
     @Published var externalEditor: String {
         didSet { UserDefaults.standard.set(externalEditor, forKey: "externalEditor") }
     }
@@ -114,6 +128,12 @@ final class AppState: ObservableObject {
         let savedTheme = UserDefaults.standard.string(forKey: "themeMode") ?? AppThemeMode.dark.rawValue
         self.themeMode = AppThemeMode(rawValue: savedTheme) ?? .dark
         self.language = L.overrideLanguage
+        // Variables d'environnement : essais et captures sans toucher aux réglages.
+        let env = ProcessInfo.processInfo.environment
+        self.legibleFont = env["MGIT_LEGIBLE"].map { $0 == "1" } ?? UserDefaults.standard.bool(forKey: "legibleFont")
+        self.textSize = env["MGIT_TEXT"].flatMap(Double.init) ?? UserDefaults.standard.object(forKey: "textSize") as? Double ?? 1
+        self.interfaceZoom = env["MGIT_ZOOM"].flatMap(Double.init) ?? UserDefaults.standard.object(forKey: "interfaceZoom") as? Double ?? 1
+        self.settingsTab = env["MGIT_TAB"].flatMap(Int.init) ?? 2
         self.externalEditor = UserDefaults.standard.string(forKey: "externalEditor") ?? "Cursor"
         self.mcpEnabled = UserDefaults.standard.object(forKey: "mcpEnabled") as? Bool ?? true
         self.mcpConfirmDestructive = UserDefaults.standard.object(forKey: "mcpConfirmDestructive") as? Bool ?? true
@@ -122,6 +142,7 @@ final class AppState: ObservableObject {
 
         self.repositories = store.load()
         self.currentRepo = repositories.first
+        Look.apply(legible: legibleFont, textScale: textSize)
     }
 
     func bootstrap() async {

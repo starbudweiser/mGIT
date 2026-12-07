@@ -12,7 +12,7 @@ struct DiffView: View {
             } else {
                 Spacer()
                 Text(L.t("diff.none"))
-                    .font(.system(size: 13))
+                    .font(.app(size: 13))
                     .foregroundColor(Theme.textSecondary)
                 Spacer()
             }
@@ -24,7 +24,7 @@ struct DiffView: View {
     private func header(for file: FileChange) -> some View {
         HStack(spacing: 10) {
             Text(file.path)
-                .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                .font(.app(size: 13, weight: .semibold, design: .monospaced))
                 .foregroundColor(Theme.text)
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -32,13 +32,13 @@ struct DiffView: View {
             if let diff = state.currentDiff, !diff.isBinary {
                 HStack(spacing: 6) {
                     Text("+\(diff.additions)")
-                        .font(.system(size: 11.5, weight: .semibold).monospacedDigit())
+                        .font(.app(size: 11.5, weight: .semibold).monospacedDigit())
                         .foregroundColor(Theme.ok)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 2)
                         .background(Capsule().fill(Theme.okBg))
                     Text("−\(diff.deletions)")
-                        .font(.system(size: 11.5, weight: .semibold).monospacedDigit())
+                        .font(.app(size: 11.5, weight: .semibold).monospacedDigit())
                         .foregroundColor(Theme.err)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 2)
@@ -74,7 +74,7 @@ struct DiffView: View {
     private func modePill(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 11.5, weight: .medium))
+                .font(.app(size: 11.5, weight: .medium))
                 .foregroundColor(active ? Theme.text : Theme.textSecondary)
                 .lineLimit(1)
                 .fixedSize()
@@ -92,7 +92,7 @@ struct DiffView: View {
                 VStack {
                     Spacer()
                     Text(L.t("diff.binary"))
-                        .font(.system(size: 13))
+                        .font(.app(size: 13))
                         .foregroundColor(Theme.textSecondary)
                     Spacer()
                 }
@@ -100,7 +100,7 @@ struct DiffView: View {
                 VStack {
                     Spacer()
                     Text(L.t("changes.empty"))
-                        .font(.system(size: 13))
+                        .font(.app(size: 13))
                         .foregroundColor(Theme.textSecondary)
                     Spacer()
                 }
@@ -132,7 +132,7 @@ struct DiffView: View {
     private func hunkHeader(_ hunk: DiffHunk) -> some View {
         HStack {
             Text(hunk.header)
-                .font(.system(size: 11.5, design: .monospaced))
+                .font(.app(size: 11.5, design: .monospaced))
                 .foregroundColor(Theme.accentText)
                 .lineLimit(1)
             Spacer()
@@ -141,7 +141,7 @@ struct DiffView: View {
                     Task { await state.stageHunk(hunk) }
                 }
                 .buttonStyle(.plain)
-                .font(.system(size: 11, weight: .medium))
+                .font(.app(size: 11, weight: .medium))
                 .foregroundColor(Theme.textSecondary)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
@@ -151,7 +151,7 @@ struct DiffView: View {
                     Task { await state.discardHunk(hunk) }
                 }
                 .buttonStyle(.plain)
-                .font(.system(size: 11, weight: .medium))
+                .font(.app(size: 11, weight: .medium))
                 .foregroundColor(Theme.err)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
@@ -175,21 +175,21 @@ struct UnifiedDiffLineRow: View {
                 .frame(width: 44, alignment: .trailing)
                 .padding(.trailing, 8)
                 .foregroundColor(Theme.textTertiary)
-                .font(.system(size: 11, design: .monospaced).monospacedDigit())
+                .font(.app(size: 11, design: .monospaced).monospacedDigit())
 
             Text(line.newLineNumber.map(String.init) ?? "")
                 .frame(width: 44, alignment: .trailing)
                 .padding(.trailing, 8)
                 .foregroundColor(Theme.textTertiary)
-                .font(.system(size: 11, design: .monospaced).monospacedDigit())
+                .font(.app(size: 11, design: .monospaced).monospacedDigit())
 
             Text(sign)
                 .frame(width: 20, alignment: .center)
-                .font(.system(size: 12, weight: .bold, design: .monospaced))
+                .font(.app(size: 12, weight: .bold, design: .monospaced))
                 .foregroundColor(signColor)
 
             Text(line.content)
-                .font(.system(size: 12, design: .monospaced))
+                .font(.app(size: 12, design: .monospaced))
                 .foregroundColor(Theme.text)
                 .textSelection(.enabled)
                 .padding(.trailing, 14)
@@ -242,15 +242,15 @@ struct SplitDiffRowView: View {
                 .frame(width: 38, alignment: .trailing)
                 .padding(.trailing, 6)
                 .foregroundColor(Theme.textTertiary)
-                .font(.system(size: 11, design: .monospaced).monospacedDigit())
+                .font(.app(size: 11, design: .monospaced).monospacedDigit())
 
             Text(line.map { $0.kind == .addition ? "+" : ($0.kind == .deletion ? "−" : " ") } ?? "")
                 .frame(width: 18)
-                .font(.system(size: 12, weight: .bold, design: .monospaced))
+                .font(.app(size: 12, weight: .bold, design: .monospaced))
                 .foregroundColor(line?.kind == .addition ? Theme.ok : (line?.kind == .deletion ? Theme.err : Theme.textTertiary))
 
             Text(line?.content ?? "")
-                .font(.system(size: 12, design: .monospaced))
+                .font(.app(size: 12, design: .monospaced))
                 .foregroundColor(Theme.text)
                 .lineLimit(1)
             Spacer(minLength: 0)
@@ -301,16 +301,16 @@ struct StatusBarView: View {
             }
 
             Text("UTF-8")
-                .font(.system(size: 11, design: .monospaced))
+                .font(.app(size: 11, design: .monospaced))
             Text("git \(state.gitVersionText)")
-                .font(.system(size: 11, design: .monospaced))
+                .font(.app(size: 11, design: .monospaced))
                 .lineLimit(1)
                 .fixedSize()
         }
-        .font(.system(size: 11.5))
+        .font(.app(size: 11.5))
         .foregroundColor(Theme.textSecondary)
         .padding(.horizontal, 14)
-        .frame(height: 28)
+        .textHeight(28)
         .overlay(alignment: .top) { Rectangle().fill(Theme.separator).frame(height: 0.5) }
     }
 }
@@ -322,10 +322,10 @@ struct SmallActionButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.app(size: 12, weight: .medium))
                 .foregroundColor(Theme.text)
                 .padding(.horizontal, 10)
-                .frame(height: 28)
+                .textHeight(28)
                 .background(Capsule().fill(Theme.control))
         }
         .buttonStyle(.plain)

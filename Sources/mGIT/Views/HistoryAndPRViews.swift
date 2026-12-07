@@ -10,28 +10,28 @@ struct HistoryDetailView: View {
             if let commit = state.selectedCommit {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(commit.subject)
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.app(size: 15, weight: .bold))
                         .foregroundColor(Theme.text)
 
                     if !commit.body.isEmpty {
                         Text(commit.body)
-                            .font(.system(size: 12.5))
+                            .font(.app(size: 12.5))
                             .foregroundColor(Theme.textSecondary)
                     }
 
                     HStack(spacing: 10) {
                         Circle()
                             .fill(Theme.accent)
-                            .frame(width: 22, height: 22)
+                            .textFrame(width: 22, height: 22)
                             .overlay(
                                 Text(commit.authorInitial)
-                                    .font(.system(size: 10.5, weight: .bold))
+                                    .font(.app(size: 10.5, weight: .bold))
                                     .foregroundColor(Theme.onAccent)
                             )
                         Text(commit.authorName)
                         Text(commit.relativeDate)
                         Text(commit.shortSha)
-                            .font(.system(size: 11.5, design: .monospaced))
+                            .font(.app(size: 11.5, design: .monospaced))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 2)
                             .background(Capsule().fill(Theme.control))
@@ -45,7 +45,7 @@ struct HistoryDetailView: View {
                             Task { await state.revertCommit(commit) }
                         }
                     }
-                    .font(.system(size: 12))
+                    .font(.app(size: 12))
                     .foregroundColor(Theme.textSecondary)
                 }
                 .padding(.horizontal, 18)
@@ -57,7 +57,7 @@ struct HistoryDetailView: View {
                         LazyVStack(alignment: .leading, spacing: 0) {
                             ForEach(diff.hunks) { hunk in
                                 Text(hunk.header)
-                                    .font(.system(size: 11.5, design: .monospaced))
+                                    .font(.app(size: 11.5, design: .monospaced))
                                     .foregroundColor(Theme.accentText)
                                     .padding(.horizontal, 14)
                                     .padding(.vertical, 6)
@@ -76,7 +76,7 @@ struct HistoryDetailView: View {
             } else {
                 Spacer()
                 Text(L.t("history.empty"))
-                    .font(.system(size: 13))
+                    .font(.app(size: 13))
                     .foregroundColor(Theme.textSecondary)
                 Spacer()
             }
@@ -102,20 +102,20 @@ struct BranchesPopoverView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 12))
+                    .font(.app(size: 12))
                     .foregroundColor(Theme.textSecondary)
                 TextField(L.t("filter.branches"), text: $query)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 12))
+                    .font(.app(size: 12))
             }
             .padding(.horizontal, 10)
-            .frame(height: 30)
+            .textHeight(30)
             .background(Capsule().fill(Theme.control))
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(L.t("branch.default"))
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.app(size: 11, weight: .semibold))
                         .foregroundColor(Theme.textSecondary)
                         .padding(.horizontal, 6)
 
@@ -126,7 +126,7 @@ struct BranchesPopoverView: View {
                     let others = filtered.filter { !$0.isCurrent }
                     if !others.isEmpty {
                         Text(L.t("branch.others", others.count))
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.app(size: 11, weight: .semibold))
                             .foregroundColor(Theme.textSecondary)
                             .padding(.horizontal, 6)
                             .padding(.top, 6)
@@ -143,18 +143,18 @@ struct BranchesPopoverView: View {
                 HStack(spacing: 6) {
                     TextField(L.t("branch.create_prompt"), text: $newBranchName)
                         .textFieldStyle(.plain)
-                        .font(.system(size: 12, design: .monospaced))
+                        .font(.app(size: 12, design: .monospaced))
                         .padding(.horizontal, 10)
-                        .frame(height: 30)
+                        .textHeight(30)
                         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.control))
                         .onSubmit { submitCreate() }
 
                     Button(L.t("repo.open")) { submitCreate() }
                         .buttonStyle(.plain)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.app(size: 12, weight: .semibold))
                         .foregroundColor(Theme.onAccent)
                         .padding(.horizontal, 10)
-                        .frame(height: 30)
+                        .textHeight(30)
                         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.accent))
                 }
             } else {
@@ -163,10 +163,10 @@ struct BranchesPopoverView: View {
                         creating = true
                     } label: {
                         Text(L.t("branch.new"))
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.app(size: 12, weight: .semibold))
                             .foregroundColor(Theme.onAccent)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 32)
+                            .textHeight(32)
                             .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.accent))
                     }
                     .buttonStyle(.plain)
@@ -183,13 +183,13 @@ struct BranchesPopoverView: View {
     private func branchRow(_ branch: BranchItem) -> some View {
         HStack {
             Text(branch.name)
-                .font(.system(size: 12.5, weight: branch.isCurrent ? .semibold : .regular, design: .monospaced))
+                .font(.app(size: 12.5, weight: branch.isCurrent ? .semibold : .regular, design: .monospaced))
                 .foregroundColor(Theme.text)
                 .lineLimit(1)
             Spacer()
             if branch.isCurrent {
                 Text(L.t("branch.default"))
-                    .font(.system(size: 10.5, weight: .semibold))
+                    .font(.app(size: 10.5, weight: .semibold))
                     .foregroundColor(Theme.ok)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
@@ -200,7 +200,7 @@ struct BranchesPopoverView: View {
                     Button(L.t("branch.delete"), role: .destructive) { Task { await state.deleteBranch(branch.name) } }
                 } label: {
                     Text(branch.lastCommitDate)
-                        .font(.system(size: 11))
+                        .font(.app(size: 11))
                         .foregroundColor(Theme.textSecondary)
                 }
                 .menuStyle(.borderlessButton)
@@ -241,11 +241,11 @@ struct PullRequestsSidebarView: View {
         VStack(spacing: 0) {
             HStack {
                 Text(L.t("pr.title"))
-                    .font(.system(size: 13.5, weight: .bold))
+                    .font(.app(size: 13.5, weight: .bold))
                     .foregroundColor(Theme.text)
                 Spacer()
                 Text(L.t("pr.open_count", state.pullRequests.count))
-                    .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                    .font(.app(size: 11, weight: .semibold).monospacedDigit())
                     .foregroundColor(Theme.accentText)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 2)
@@ -257,14 +257,14 @@ struct PullRequestsSidebarView: View {
 
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 12))
+                    .font(.app(size: 12))
                     .foregroundColor(Theme.textSecondary)
                 TextField(L.t("filter.prs"), text: $query)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 12))
+                    .font(.app(size: 12))
             }
             .padding(.horizontal, 10)
-            .frame(height: 30)
+            .textHeight(30)
             .background(Capsule().fill(Theme.control))
             .padding(.horizontal, 10)
             .padding(.bottom, 8)
@@ -272,7 +272,7 @@ struct PullRequestsSidebarView: View {
             if filtered.isEmpty {
                 Spacer()
                 Text(L.t("pr.empty"))
-                    .font(.system(size: 12.5))
+                    .font(.app(size: 12.5))
                     .foregroundColor(Theme.textSecondary)
                 Spacer()
             } else {
@@ -282,15 +282,15 @@ struct PullRequestsSidebarView: View {
                             let selected = state.selectedPR?.number == pr.number
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(pr.title)
-                                    .font(.system(size: 12.5, weight: .semibold))
+                                    .font(.app(size: 12.5, weight: .semibold))
                                     .foregroundColor(Theme.text)
                                     .lineLimit(2)
                                 HStack(spacing: 6) {
                                     Text("#\(pr.number)")
-                                        .font(.system(size: 11, design: .monospaced))
+                                        .font(.app(size: 11, design: .monospaced))
                                         .foregroundColor(Theme.textSecondary)
                                     Text("\(pr.headRefName) → \(pr.baseRefName)")
-                                        .font(.system(size: 11))
+                                        .font(.app(size: 11))
                                         .foregroundColor(Theme.textSecondary)
                                         .lineLimit(1)
                                 }
@@ -310,10 +310,10 @@ struct PullRequestsSidebarView: View {
                 state.showCreatePRSheet = true
             } label: {
                 Text(L.t("pr.new"))
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(.app(size: 12.5, weight: .semibold))
                     .foregroundColor(Theme.onAccent)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 34)
+                    .textHeight(34)
                     .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.accent))
             }
             .buttonStyle(.plain)
@@ -332,7 +332,7 @@ struct PullRequestDetailView: View {
             if state.showCreatePRSheet {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(L.t("pr.new"))
-                        .font(.system(size: 16, weight: .bold))
+                        .font(.app(size: 16, weight: .bold))
                         .foregroundColor(Theme.text)
                     TextField(L.t("pr.create_title"), text: $newTitle)
                         .textFieldStyle(.plain)
@@ -354,10 +354,10 @@ struct PullRequestDetailView: View {
                             Task { await state.createPR(title: t, body: b) }
                         }
                         .buttonStyle(.plain)
-                        .font(.system(size: 12.5, weight: .semibold))
+                        .font(.app(size: 12.5, weight: .semibold))
                         .foregroundColor(Theme.onAccent)
                         .padding(.horizontal, 16)
-                        .frame(height: 34)
+                        .textHeight(34)
                         .background(Capsule().fill(Theme.accent))
                         .disabled(newTitle.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
@@ -368,20 +368,20 @@ struct PullRequestDetailView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 10) {
                         Text(pr.state)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.app(size: 11, weight: .semibold))
                             .foregroundColor(Theme.ok)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 2)
                             .background(Capsule().fill(Theme.okBg))
                         Text(pr.title)
-                            .font(.system(size: 15, weight: .bold))
+                            .font(.app(size: 15, weight: .bold))
                             .foregroundColor(Theme.text)
                         Text("#\(pr.number)")
-                            .font(.system(size: 13, design: .monospaced))
+                            .font(.app(size: 13, design: .monospaced))
                             .foregroundColor(Theme.textSecondary)
                     }
                     Text("\(pr.author) · \(pr.headRefName) → \(pr.baseRefName)")
-                        .font(.system(size: 12))
+                        .font(.app(size: 12))
                         .foregroundColor(Theme.textSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -393,7 +393,7 @@ struct PullRequestDetailView: View {
                         if !pr.body.isEmpty {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(pr.body)
-                                    .font(.system(size: 12.5))
+                                    .font(.app(size: 12.5))
                                     .foregroundColor(Theme.textSecondary)
                                     .textSelection(.enabled)
                             }
@@ -407,10 +407,10 @@ struct PullRequestDetailView: View {
                                 Task { await state.checkoutBranch(pr.headRefName) }
                             }
                             .buttonStyle(.plain)
-                            .font(.system(size: 12.5, weight: .semibold))
+                            .font(.app(size: 12.5, weight: .semibold))
                             .foregroundColor(Theme.onAccent)
                             .padding(.horizontal, 14)
-                            .frame(height: 34)
+                            .textHeight(34)
                             .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.accent))
 
                             if let url = URL(string: pr.url) {
@@ -425,7 +425,7 @@ struct PullRequestDetailView: View {
             } else {
                 Spacer()
                 Text(L.t("pr.empty"))
-                    .font(.system(size: 13))
+                    .font(.app(size: 13))
                     .foregroundColor(Theme.textSecondary)
                 Spacer()
             }
