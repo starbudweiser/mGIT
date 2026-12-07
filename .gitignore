@@ -7,3 +7,4 @@ mGIT Dev.app/
 !assets/*.png
 !docs/*.png
 !docs/images/*.png
+!docs/img/*.png
