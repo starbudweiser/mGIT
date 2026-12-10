@@ -37,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             case "map": AppState.shared.paneMode = .map
             case "history": AppState.shared.paneMode = .history
             case "prs": AppState.shared.paneMode = .pullRequests
+            case "stats": AppState.shared.paneMode = .stats
             default: AppState.shared.paneMode = .changes
             }
         }

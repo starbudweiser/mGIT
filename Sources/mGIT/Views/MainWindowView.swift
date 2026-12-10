@@ -35,7 +35,9 @@ struct MainWindowView: View {
                     .padding(.bottom, 8)
                 }
 
-                if state.currentRepo == nil {
+                if state.paneMode == .stats {
+                    StatsView()
+                } else if state.currentRepo == nil {
                     EmptyWelcomeView(state: state)
                 } else if state.paneMode == .map {
                     GraphMapView(state: state)
@@ -52,6 +54,8 @@ struct MainWindowView: View {
                             PullRequestDetailView(state: state)
                         case .map:
                             GraphMapView(state: state)
+                        case .stats:
+                            EmptyView()
                         }
                     }
                 }

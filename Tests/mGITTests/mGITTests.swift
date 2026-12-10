@@ -128,3 +128,19 @@ final class mGITTests: XCTestCase {
         XCTAssertEqual(tags.first?.name, "v0.1.0")
     }
 }
+
+final class GitHubStatsTests: XCTestCase {
+    func testHistoryIsKeptAcrossSnapshots() {
+        func snapshot(_ visits: [String: Int]) -> StatsSnapshot {
+            var repo = RepoStats(name: "a", fullName: "me/a", language: "Swift", stars: 0, forks: 0, issues: 0)
+            repo.visits = visits
+            return StatsSnapshot(login: "me", fetchedAt: Date(), repos: [repo])
+        }
+        let merged = snapshot(["2026-12-01": 5, "2026-12-02": 3]).merged(with: snapshot(["2026-11-01": 7, "2026-12-01": 2]))
+        XCTAssertEqual(merged.repos[0].visits, ["2026-11-01": 7, "2026-12-01": 5, "2026-12-02": 3])
+        XCTAssertEqual(merged.days(14).count, 14)
+        XCTAssertEqual(merged.days(14).last, "2026-12-02")
+        XCTAssertEqual(merged.days(0).first, "2026-11-01")
+        XCTAssertEqual(merged.repos[0].visits(on: merged.days(14)), 8)
+    }
+}

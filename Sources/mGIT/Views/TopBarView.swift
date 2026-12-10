@@ -13,7 +13,7 @@ struct TopBarView: View {
     }
 
     private var isFullWidthMode: Bool {
-        state.currentRepo != nil && state.paneMode == .map
+        state.paneMode == .stats || (state.currentRepo != nil && state.paneMode == .map)
     }
 
     var body: some View {
@@ -159,6 +159,19 @@ struct TopBarView: View {
                         } else {
                             state.paneMode = .pullRequests
                             Task { await state.loadPullRequests() }
+                        }
+                    }
+
+                    CircleIconButton(
+                        systemName: "chart.bar.fill",
+                        tooltip: L.t("topbar.stats"),
+                        isActive: state.paneMode == .stats
+                    ) {
+                        if state.paneMode == .stats {
+                            state.paneMode = .changes
+                        } else {
+                            StatsStore.shared.selected = nil
+                            state.paneMode = .stats
                         }
                     }
 

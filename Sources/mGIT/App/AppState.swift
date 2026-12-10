@@ -7,6 +7,7 @@ public enum MainPaneMode: String, CaseIterable {
     case history
     case map
     case pullRequests
+    case stats
 }
 
 public struct GitUpSnapshot: Sendable {
@@ -161,6 +162,7 @@ final class AppState: ObservableObject {
             await refreshAll()
         }
         Updater.shared.checkIfDue(busy: isBusy)
+        StatsStore.shared.start()
     }
 
     var filteredChanges: [FileChange] {
