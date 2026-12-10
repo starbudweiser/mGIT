@@ -57,6 +57,16 @@ Accessible par l'icône de graphe à gauche de `PR` (ou `mgit ui map`) :
 
 ---
 
+### Statistiques
+
+L'icône graphique montre, pour vos dépôts publics, les téléchargements, les visites, la provenance des visiteurs et les étoiles. Un clic sur un dépôt ouvre sa fiche. GitHub ne garde les visites que 14 jours ; mGIT les relève chaque jour tant qu'il est ouvert et conserve l'historique.
+
+### Retours
+
+L'icône bulle réunit les tickets, propositions de code et discussions ouverts par d'autres sur vos dépôts publics. « Publier sur GitHub » envoie votre réponse aussitôt. Le suivi, le type, la version corrigée et la note privée restent sur votre Mac.
+
+Les deux panneaux demandent la commande `gh`, connectée à votre compte.
+
 ## 4. Réglages et mode silencieux
 
 Ouvrir avec `⌘,` ou le bouton `⚙` en haut à droite.

@@ -32,6 +32,16 @@ All Git operations run locally via `git` and GitHub Pull Requests run through yo
 
 ---
 
+### Statistics
+
+The chart icon shows downloads, visits, visitor sources and stars for your public repositories. Click a repository for its detail page. GitHub only keeps visits for 14 days, so mGIT collects them daily while it is open and keeps the history.
+
+### Feedback
+
+The speech bubble icon gathers the issues, pull requests and discussions other people opened on your public repositories. "Post on GitHub" sends your reply right away. Status, type, fixed version and private note stay on your Mac.
+
+Both panels need the `gh` command, signed in to your account.
+
 ## 3. CLI & MCP Setup
 
 ### Install the `mgit` CLI
