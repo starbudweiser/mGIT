@@ -16,7 +16,7 @@ d.add(title(("Atelier", "Workspace"), ("L'espace de travail", "The workspace")) 
       shot_marked("workspace", [(38, 4), (14, 10), (84, 4), (14, 34), (14, 86), (62, 42)],
             [("Sélecteur de dépôt et de branche active, avec création, fusion et bascule immédiate.", "Repository and active branch picker, with instant create, merge and checkout."),
              ("Onglets de la barre latérale : Modifications en cours et Historique des commits.", "Sidebar tabs: active Changes and commit History."),
-             ("Actions distantes (Fetch, Pull, Push), accès rapide à la Carte visuelle, aux PR, au Terminal et aux Réglages.", "Remote actions (Fetch, Pull, Push), quick access to the Visual Map, PRs, Terminal and Settings."),
+             ("Actions distantes (Fetch, Pull, Push), accès rapide à la Carte visuelle, aux PR, aux Statistiques, aux Retours, au Terminal et aux Réglages.", "Remote actions (Fetch, Pull, Push), quick access to the Visual Map, PRs, Statistics, Feedback, Terminal and Settings."),
              ("Liste des fichiers modifiés, ajoutés ou supprimés, avec filtre et cases d'indexation rapide.", "List of modified, added or deleted files with filter and quick staging checkboxes."),
              ("Zone de commit : résumé, description longue, annulation du dernier commit et stash.", "Commit composer: summary, extended description, undo last commit and stash."),
              ("Visionneuse de diff avec coloration des ajouts/suppressions et bouton « Indexer ce bloc ».", "Diff viewer with addition/deletion highlighting and per-hunk “Stage hunk” action.")]),
@@ -78,7 +78,26 @@ d.add(title(("Automatisation", "Automation"), ("Commandes CLI et outils MCP", "C
             "Every CLI and MCP call is recorded in agent_calls.jsonl (timestamp, repository, tool, status) for a clean audit trail.")),
       ("Automatisation", "Automation"))
 
-d.chapter("4", ("Raccourcis et mises à jour", "Shortcuts and updates"))
+d.chapter("4", ("Statistiques et retours", "Statistics and feedback"))
+d.add(title(("Statistiques", "Statistics"), ("La santé de vos dépôts publics", "How your public repositories are doing")) +
+      shot_marked("stats", [(79, 9), (17, 17), (30, 33), (82, 36), (50, 73)],
+            [("Période affichée : 14 jours, 90 jours ou tout l'historique.", "Time range: 14 days, 90 days or the whole history."),
+             ("Totaux : téléchargements des releases, pages vues et étoiles.", "Totals: release downloads, page views and stars."),
+             ("Visites par jour, ou par semaine sur une longue période.", "Visits per day, or per week over a long range."),
+             ("Sites d'où viennent les visiteurs. GitHub ne la donne pas pour les téléchargements.", "Sites visitors come from. GitHub does not provide this for downloads."),
+             ("Un dépôt par ligne, trié par téléchargements, visites ou étoiles. Un clic ouvre sa fiche.", "One row per repository, sorted by downloads, visits or stars. Click a row for its detail page.")]),
+      ("Statistiques", "Statistics"))
+
+d.add(title(("Retours", "Feedback"), ("Les messages de vos utilisateurs", "What your users tell you")) +
+      shot_marked("feedback", [(15, 40), (55, 35), (50, 93), (89, 22), (89, 75)],
+            [("Tickets, propositions de code et discussions ouverts par d'autres. Ceux qui attendent une réponse sont en tête.", "Issues, pull requests and discussions opened by other people. Those awaiting a reply come first."),
+             ("La conversation, avec vos réponses en retrait.", "The conversation, with your replies indented."),
+             ("« Publier sur GitHub » envoie la réponse aussitôt.", "“Post on GitHub” sends the reply right away."),
+             ("Suivi et type du retour, modifiables d'un clic.", "Status and type, changed with one click."),
+             ("Version corrigée et note privée, gardées sur votre Mac.", "Fixed version and private note, kept on your Mac.")]),
+      ("Retours", "Feedback"))
+
+d.chapter("5", ("Raccourcis et mises à jour", "Shortcuts and updates"))
 d.add(title(("Raccourcis", "Shortcuts"), ("Raccourcis clavier", "Keyboard shortcuts")) +
       table((["Raccourci", "Action"], ["Shortcut", "Action"]),
             [(["⌘1 / ⌘2 / ⌘3 / ⌘4", "Basculer entre Modifications, Carte visuelle, Historique et Pull Requests"], ["⌘1 / ⌘2 / ⌘3 / ⌘4", "Switch between Changes, Visual Map, History and Pull Requests"]),
