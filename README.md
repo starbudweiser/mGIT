@@ -22,6 +22,7 @@ Personal Git client for macOS with a CLI (`mgit`) and a built-in MCP server (`mg
 - Companion CLI (`mgit`) with `--json` output and real-time sync to the open window over a local Unix socket (`mgit.sock`).
 - Built-in MCP server (`mgit mcp`) over `stdio` (JSON-RPC 2.0) with configurable confirmation guard for push and destructive actions.
 - Statistics panel for your public repositories: release downloads, visits, visitor sources and stars. mGIT collects them daily through `gh`, so the history goes beyond the 14 days GitHub keeps.
+- Feedback panel: issues, pull requests and discussions other people opened on your public repositories. You can reply from mGIT and keep a local status and private note for each one.
 - Automatic updates from GitHub releases with Developer ID signature verification.
 
 ## CLI and MCP

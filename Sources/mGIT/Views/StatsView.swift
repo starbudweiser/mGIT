@@ -13,7 +13,7 @@ private func number(_ n: Int) -> String {
     return text
 }
 
-private func shortDay(_ day: String) -> String {
+func shortDay(_ day: String) -> String {
     guard let date = StatsSnapshot.dayFormat.date(from: day) else { return "—" }
     let f = DateFormatter()
     f.locale = Locale(identifier: L.effectiveCode)

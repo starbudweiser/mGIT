@@ -8,6 +8,7 @@ public enum MainPaneMode: String, CaseIterable {
     case map
     case pullRequests
     case stats
+    case feedback
 }
 
 public struct GitUpSnapshot: Sendable {

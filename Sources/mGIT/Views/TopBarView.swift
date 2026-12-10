@@ -13,7 +13,7 @@ struct TopBarView: View {
     }
 
     private var isFullWidthMode: Bool {
-        state.paneMode == .stats || (state.currentRepo != nil && state.paneMode == .map)
+        state.paneMode == .stats || state.paneMode == .feedback || (state.currentRepo != nil && state.paneMode == .map)
     }
 
     var body: some View {
@@ -173,6 +173,14 @@ struct TopBarView: View {
                             StatsStore.shared.selected = nil
                             state.paneMode = .stats
                         }
+                    }
+
+                    CircleIconButton(
+                        systemName: "bubble.left.fill",
+                        tooltip: L.t("topbar.feedback"),
+                        isActive: state.paneMode == .feedback
+                    ) {
+                        state.paneMode = state.paneMode == .feedback ? .changes : .feedback
                     }
 
                     CircleIconButton(
