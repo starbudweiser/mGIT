@@ -191,13 +191,14 @@ struct FeedbackView: View {
         let visible = store.visible
         let current = store.current?.id
         return ScrollView {
-            LazyVStack(spacing: 0) {
+            LazyVStack(spacing: 4) {
                 if visible.isEmpty {
                     note(L.t("feedback.none")).frame(maxWidth: .infinity, alignment: .leading).padding(10)
                 }
                 ForEach(visible) { item in
                     FeedbackRow(item: item, status: store.status(item), type: store.type(item),
-                                waiting: item.isWaiting(me: store.me), selected: item.id == current,
+                                waiting: item.isWaiting(me: store.me),
+                                answered: item.comments.last?.author == store.me, selected: item.id == current,
                                 drafted: agent.prepared.contains(item.id) && !(store.drafts[item.id] ?? "").isEmpty) {
                         store.selected = item.id
                         agent.plan = nil
@@ -425,6 +426,7 @@ private struct FeedbackRow: View {
     let status: FeedbackStatus
     let type: FeedbackType
     let waiting: Bool
+    let answered: Bool
     let selected: Bool
     let drafted: Bool
     let open: () -> Void
@@ -445,6 +447,8 @@ private struct FeedbackRow: View {
                         .truncationMode(.middle)
                     if waiting {
                         Text("· \(L.t("feedback.to_answer"))").fontWeight(.semibold).foregroundColor(Theme.accentText).fixedSize()
+                    } else if answered {
+                        Text("· \(L.t("feedback.answered"))").fontWeight(.semibold).foregroundColor(Theme.textSecondary).fixedSize()
                     }
                 }
                 .font(.app(size: 11))
@@ -453,11 +457,22 @@ private struct FeedbackRow: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(selected || hover ? Theme.selected : Color.clear))
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(tint)
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(selected || hover ? Theme.selected : Color.clear))
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
+    }
+
+    /// Pêche : à répondre. Vert : répondu. Neutre : clos sans réponse de ma part.
+    private var tint: Color {
+        if waiting { return Theme.accent.opacity(0.22) }
+        return answered ? Theme.ok.opacity(0.11) : Color.clear
     }
 
     private func chip(_ info: (label: String, color: Color)) -> some View {
