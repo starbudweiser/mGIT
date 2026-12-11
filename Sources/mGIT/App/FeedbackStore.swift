@@ -80,6 +80,7 @@ final class FeedbackStore: ObservableObject {
             do {
                 try await GitHubFeedback.reply(to: item, body: body)
                 drafts[item.id] = nil
+                AgentStore.shared.prepared.remove(item.id)
                 await collect()
             } catch {
                 self.error = error.localizedDescription

@@ -67,6 +67,12 @@ L'icône bulle réunit les tickets, propositions de code et discussions ouverts 
 
 Les deux panneaux demandent la commande `gh`, connectée à votre compte.
 
+#### L’agent
+
+L’onglet « Agent », à côté de « Suivi », demande à Claude Code (à installer au préalable) de t’aider. Il résume un retour, cherche la cause dans le code et propose une réponse, que tu places dans ta zone de réponse. « Préparer les réponses » rédige un brouillon pour chaque retour en attente sans toucher à ce que tu as déjà écrit. « Plan de mise à jour » propose une version, les retours concernés, les étapes et les notes de version ; tu peux suivre ces retours, copier le plan ou l’ouvrir dans Claude Code en mode plan.
+
+L’agent ne fait que lire et rédiger : il ne modifie rien et ne publie rien. Les retours qu’il traite, et le code si la case est cochée, sont envoyés à Anthropic par ton compte Claude et comptent dans ton abonnement. Relis chaque brouillon avant de publier.
+
 ## 4. Réglages et mode silencieux
 
 Ouvrir avec `⌘,` ou le bouton `⚙` en haut à droite.

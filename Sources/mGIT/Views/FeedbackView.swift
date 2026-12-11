@@ -31,6 +31,7 @@ private func side(_ width: CGFloat) -> CGFloat {
 
 struct FeedbackView: View {
     @ObservedObject var store = FeedbackStore.shared
+    @ObservedObject var agent = AgentStore.shared
 
     var body: some View {
         VStack(spacing: 8) {
@@ -47,10 +48,14 @@ struct FeedbackView: View {
                 empty
             } else {
                 HStack(spacing: 8) {
-                    list.frame(width: side(350))
+                    list.frame(width: agent.tabOpen ? min(side(300), 330) : side(350))
                     if let item = store.current {
-                        conversation(item)
-                        tracking(item).frame(width: side(232))
+                        if let plan = agent.plan {
+                            AgentPlanView(plan: plan)
+                        } else {
+                            conversation(item)
+                        }
+                        rightColumn(item).frame(width: agent.tabOpen ? min(side(340), 370) : side(232))
                     } else {
                         note(L.t("feedback.none"))
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -60,22 +65,53 @@ struct FeedbackView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onAppear { store.refreshIfDue() }
+        .onAppear {
+            store.refreshIfDue()
+            // Essais en arrière-plan : MGIT_AGENT=reply|batch|plan.
+            switch ProcessInfo.processInfo.environment["MGIT_AGENT"] {
+            case "reply": agent.ask(.reply)
+            case "batch": agent.ask(.batch)
+            case "plan": agent.ask(.plan)
+            default: break
+            }
+        }
     }
 
     // MARK: - En-tête
 
+    /// Titre et commandes sur une ligne ; sur deux quand le texte agrandi ne tient plus.
     private var head: some View {
-        HStack(spacing: 10) {
-            Text(L.t("feedback.title")).font(.app(size: 17, weight: .bold)).foregroundColor(Theme.text).fixedSize()
-            if store.snapshot != nil { note(summary).lineLimit(1) }
-            Spacer(minLength: 0)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                heading
+                Spacer(minLength: 0)
+                controls
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 10) { heading }
+                HStack(spacing: 10) { controls }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+    }
+
+    @ViewBuilder
+    private var heading: some View {
+        Text(L.t("feedback.title")).font(.app(size: 17, weight: .bold)).foregroundColor(Theme.text).fixedSize()
+        if store.snapshot != nil { note(summary).lineLimit(1) }
+    }
+
+    @ViewBuilder
+    private var controls: some View {
             HStack(spacing: 0) {
                 ForEach(FeedbackStore.Filter.allCases, id: \.self) { value in
                     let active = store.filter == value
                     Button {
                         store.filter = value
                         store.selected = nil
+                        agent.plan = nil
                     } label: {
                         Text(filterLabel(value))
                             .font(.app(size: 12, weight: active ? .semibold : .regular))
@@ -105,6 +141,15 @@ struct FeedbackView: View {
             .menuIndicator(.hidden)
             .fixedSize()
 
+            if store.current != nil && agent.available {
+                Button { agent.ask(.batch) } label: { pillLabel(L.t("agent.prepare"), primary: true) }
+                    .buttonStyle(.plain)
+                    .disabled(agent.working)
+                Button { agent.ask(.plan) } label: { pillLabel(L.t("agent.plan_button")) }
+                    .buttonStyle(.plain)
+                    .disabled(agent.working)
+            }
+
             Button { store.refresh() } label: {
                 pillLabel(store.loading ? L.t("stats.loading") : L.t("stats.refresh"))
             }
@@ -113,9 +158,6 @@ struct FeedbackView: View {
             .help(store.snapshot.map {
                 L.t("stats.updated", $0.fetchedAt.formatted(.dateTime.day().month().hour().minute().locale(Locale(identifier: L.effectiveCode))))
             } ?? "")
-        }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 2)
     }
 
     private var summary: String {
@@ -128,6 +170,7 @@ struct FeedbackView: View {
     private func pick(_ repo: String?) {
         store.repo = repo
         store.selected = nil
+        agent.plan = nil
     }
 
     private var empty: some View {
@@ -154,8 +197,10 @@ struct FeedbackView: View {
                 }
                 ForEach(visible) { item in
                     FeedbackRow(item: item, status: store.status(item), type: store.type(item),
-                                waiting: item.isWaiting(me: store.me), selected: item.id == current) {
+                                waiting: item.isWaiting(me: store.me), selected: item.id == current,
+                                drafted: agent.prepared.contains(item.id) && !(store.drafts[item.id] ?? "").isEmpty) {
                         store.selected = item.id
+                        agent.plan = nil
                     }
                 }
             }
@@ -195,12 +240,16 @@ struct FeedbackView: View {
                         message(comment)
                     }
                 }
-                .padding(.vertical, 1)
+                .padding(1)
             }
             .id(item.id)
-            HStack(alignment: .bottom, spacing: 8) {
+            // Texte agrandi : le bouton passe sous la zone de réponse.
+            let layout = Look.textScale > 1.2
+                ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 8))
+                : AnyLayout(HStackLayout(alignment: .bottom, spacing: 8))
+            layout {
                 editor(draft, placeholder: L.t("feedback.reply_placeholder"), size: 12.5)
-                    .textHeight(58)
+                    .textHeight((store.drafts[item.id]?.count ?? 0) > 90 ? 112 : 58)
                 Button { store.send(item) } label: {
                     pillLabel(store.sending ? L.t("feedback.publishing") : L.t("feedback.publish"), primary: true)
                 }
@@ -236,7 +285,37 @@ struct FeedbackView: View {
         .padding(.leading, mine ? 48 : 0)
     }
 
-    // MARK: - Suivi
+    // MARK: - Suivi et agent
+
+    private func rightColumn(_ item: FeedbackItem) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 0) {
+                ForEach([false, true], id: \.self) { value in
+                    let active = agent.tabOpen == value
+                    Button { agent.tabOpen = value } label: {
+                        Text(L.t(value ? "agent.tab" : "feedback.follow"))
+                            .font(.app(size: 12, weight: active ? .semibold : .regular))
+                            .foregroundColor(active ? Theme.text : Theme.textSecondary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 4)
+                            .background(Capsule().fill(active ? Theme.selected : Color.clear))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(2)
+            .background(Capsule().fill(Theme.sunken))
+            if agent.tabOpen {
+                AgentPanel(itemID: item.id)
+            } else {
+                tracking(item)
+            }
+        }
+        .padding(12)
+        .frame(maxHeight: .infinity, alignment: .topLeading)
+        .matSurface(radius: 12, fill: Theme.card)
+    }
 
     private func tracking(_ item: FeedbackItem) -> some View {
         let fixedIn = Binding(get: { store.followUps[item.id]?.fixedIn ?? "" },
@@ -284,9 +363,7 @@ struct FeedbackView: View {
             }
             .buttonStyle(.plain)
         }
-        .padding(12)
         .frame(maxHeight: .infinity, alignment: .topLeading)
-        .matSurface(radius: 12, fill: Theme.card)
     }
 
     private func title(_ text: String) -> some View {
@@ -335,16 +412,7 @@ struct FeedbackView: View {
     }
 
     private func pillLabel(_ title: String, primary: Bool = false, wide: Bool = false) -> some View {
-        Text(title)
-            .font(.app(size: 12, weight: .semibold))
-            .foregroundColor(primary ? Theme.onAccent : Theme.text)
-            .lineLimit(1)
-            .fixedSize(horizontal: !wide, vertical: false)
-            .padding(.horizontal, 14)
-            .frame(maxWidth: wide ? .infinity : nil)
-            .textHeight(30)
-            .background(Capsule().fill(primary ? Theme.accent : Theme.control))
-            .contentShape(Capsule())
+        PillLabel(title: title, primary: primary, wide: wide)
     }
 
     private func note(_ text: String) -> Text {
@@ -358,6 +426,7 @@ private struct FeedbackRow: View {
     let type: FeedbackType
     let waiting: Bool
     let selected: Bool
+    let drafted: Bool
     let open: () -> Void
     @State private var hover = false
 
@@ -368,6 +437,7 @@ private struct FeedbackRow: View {
                 HStack(spacing: 6) {
                     chip(typeInfo(type))
                     chip(statusInfo(status))
+                    if drafted { chip((L.t("agent.drafted"), Theme.ok)) }
                 }
                 HStack(spacing: 4) {
                     Text("\(item.repo) #\(item.number) · \(item.author) · \(day(item.updated))")
@@ -396,7 +466,7 @@ private struct FeedbackRow: View {
             Text(info.label).font(.app(size: 10.5, weight: .semibold)).foregroundColor(Theme.text)
         }
         .padding(.horizontal, 8)
-        .padding(.vertical, 1)
+        .padding(1)
         .background(Capsule().fill(info.color.opacity(0.22)))
     }
 }

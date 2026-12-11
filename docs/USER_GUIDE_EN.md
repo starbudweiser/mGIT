@@ -42,6 +42,12 @@ The speech bubble icon gathers the issues, pull requests and discussions other p
 
 Both panels need the `gh` command, signed in to your account.
 
+#### The agent
+
+The “Agent” tab, next to the tracking tab, asks Claude Code (install it first) for help. It summarises a thread, looks for the cause in the code and drafts a reply that you can drop into your reply box. “Draft replies” writes one draft for each waiting thread and leaves anything you have typed alone. “Update plan” proposes a version, the related threads, the steps and the release notes; you can track those threads, copy the plan or open it in Claude Code in plan mode.
+
+The agent only reads and writes drafts. It changes nothing and publishes nothing. The threads it handles, plus the code when the box is ticked, are sent to Anthropic through your Claude account and count against your plan. Read every draft before publishing.
+
 ## 3. CLI & MCP Setup
 
 ### Install the `mgit` CLI
