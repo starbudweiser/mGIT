@@ -134,7 +134,9 @@ final class AgentStore: ObservableObject {
             }
             let head = L.t(count == 1 ? "agent.batch_one" : "agent.batch_many", count)
             add(.batch("\(head)\n\n\(answer.reply)"), to: key)
-        } else if let new = answer.plan {
+        } else if var new = answer.plan {
+            // Le nom du dépôt vient de nos données : l'agent écrit parfois « compte/dépôt ».
+            if let repo = items.first?.repo { new.repo = repo }
             plan = new
             tracked = nil
             add(.answer(answer.reply), to: key)

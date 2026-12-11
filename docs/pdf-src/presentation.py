@@ -62,6 +62,11 @@ d.add(title(("Retours", "Feedback"), ("Répondre à vos utilisateurs", "Answer y
                         "Issues, pull requests and discussions from your public repositories in one place, with replies from mGIT. Status and private note stay on your Mac.")),
       ("Fonctionnement", "How it works"))
 
+d.add(title(("L'agent", "The agent"), ("Des retours à la mise à jour", "From feedback to update")) +
+      shot("agent", ("Avec Claude Code, l'agent lit les retours et, si vous l'autorisez, votre code. Il prépare les réponses et propose un plan de mise à jour. Il ne modifie et ne publie rien.",
+                     "With Claude Code, the agent reads the feedback and, if you allow it, your code. It drafts replies and proposes an update plan. It changes and publishes nothing.")),
+      ("Fonctionnement", "How it works"))
+
 # 3 -------------------------------------------------------------------------------------------------------------------------------
 d.opener("3", ("En bref", "At a glance"),
          ("La fiche technique et les choix assumés de mGIT.",
@@ -70,16 +75,16 @@ d.opener("3", ("En bref", "At a glance"),
 
 d.add(title(("En bref", "At a glance"), ("Fiche technique", "Technical specs")) +
       table((["Sujet", "Détail"], ["Topic", "Detail"]),
-            [(["Version", "1.3.0 · licence MIT"], ["Version", "1.3.0 · MIT license"]),
+            [(["Version", "1.4.0 · licence MIT"], ["Version", "1.4.0 · MIT license"]),
              (["Système", "macOS 14 ou plus · Apple Silicon"], ["System", "macOS 14 or later · Apple Silicon"]),
              (["Langues", "français, anglais, espagnol, italien"], ["Languages", "French, English, Spanish, Italian"]),
-             (["Moteur", "Git système (/usr/bin/git) + gh CLI pour les Pull Requests, les Statistiques et les Retours"], ["Engine", "System Git (/usr/bin/git) + gh CLI for Pull Requests, Statistics and Feedback"]),
+             (["Moteur", "Git système (/usr/bin/git) + gh CLI pour les Pull Requests, les Statistiques et les Retours ; Claude Code pour l'agent (facultatif)"], ["Engine", "System Git (/usr/bin/git) + gh CLI for Pull Requests, Statistics and Feedback; Claude Code for the agent (optional)"]),
              (["Automatisation", "CLI JSON (mgit) + serveur MCP stdio (37 outils)"], ["Automation", "JSON CLI (mgit) + stdio MCP server (37 tools)"]),
              (["Apparence", "sombre commun ou clair sable (Flat Mat, accent orange sable)"], ["Appearance", "shared dark or sand light (Flat Mat, sandy-orange accent)"])]) +
       h3(("Ce que mGIT ne fait pas", "What mGIT does not do")) +
       bullets([("Il ne réinvente pas Git : toutes les commandes passent par votre binaire git local et respectent votre configuration SSH/GPG.", "It does not reinvent Git: every operation uses your local git binary and honors your SSH/GPG setup."),
                ("Il ne pousse, ne supprime ni n'écrase jamais sans confirmation quand le garde-fou agent est actif.", "It never pushes, discards or deletes without confirmation when the agent safety guard is enabled."),
-               ("Aucun compte mGIT, aucune télémétrie, aucun abonnement. Les fonctions GitHub passent par votre compte, via gh.", "No mGIT account, no telemetry, no subscription. GitHub features use your own account through gh.")]),
+               ("Aucun compte mGIT, aucune télémétrie, aucun abonnement. Les fonctions GitHub passent par votre compte, via gh ; l'agent, par votre compte Claude.", "No mGIT account, no telemetry, no subscription. GitHub features use your own account through gh; the agent uses your Claude account.")]),
       ("En bref", "At a glance"))
 
 d.chapter("4", ("Licence et soutien", "License and support"))
@@ -89,5 +94,5 @@ d.add(title(("Licence et soutien", "License and support"), ("Libre et gratuit", 
            ["mGIT is released under the <b>MIT license</b>, as is and without warranty. Source code and notarized releases are at <b>github.com/starbudweiser/mGIT</b>."], tags=True) +
       note(("<b>♥ Soutenir le projet</b> : entièrement facultatif, aucune fonction bloquée. Lien dans la fenêtre « À propos » : github.com/sponsors/starbudweiser.",
             "<b>♥ Support the project</b>: optional, no feature locked. Link in the “About” window: github.com/sponsors/starbudweiser.")) +
-      stats([("37", ("outils MCP", "MCP tools")), ("4", ("langues", "languages")), ("2", ("thèmes", "themes")), ("1.3.0", ("version décrite ici", "version described here"))]),
+      stats([("37", ("outils MCP", "MCP tools")), ("4", ("langues", "languages")), ("2", ("thèmes", "themes")), ("1.4.0", ("version décrite ici", "version described here"))]),
       ("Licence", "License"))

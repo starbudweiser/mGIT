@@ -97,6 +97,17 @@ d.add(title(("Retours", "Feedback"), ("Les messages de vos utilisateurs", "What 
              ("Version corrigée et note privée, gardées sur votre Mac.", "Fixed version and private note, kept on your Mac.")]),
       ("Retours", "Feedback"))
 
+d.add(title(("L'agent", "The agent"), ("Rédiger et planifier avec Claude Code", "Draft and plan with Claude Code")) +
+      shot_marked("agent", [(65, 16), (26.5, 23), (26.5, 90), (71, 48), (71, 88)],
+            [("« Préparer les réponses » et « Plan de mise à jour » lancent l'agent.", "“Draft replies” and “Update plan” start the agent."),
+             ("Le plan : retours concernés, étapes, notes de version et points incertains.", "The plan: related threads, steps, release notes and open questions."),
+             ("Suivre les retours, copier le plan ou l'ouvrir dans Claude Code.", "Track the threads, copy the plan or open it in Claude Code."),
+             ("Onglet Agent : demandes en un clic ou en texte libre, brouillons de réponse.", "Agent tab: one-click or free-text requests, and reply drafts."),
+             ("Lecture du code facultative. L'agent ne modifie et ne publie rien.", "Reading the code is optional. The agent changes and publishes nothing.")]) +
+      note(("Claude Code doit être installé. Les retours traités, et le code si la case est cochée, sont envoyés à Anthropic par votre compte Claude.",
+            "Claude Code must be installed. The threads it handles, and the code when the box is ticked, are sent to Anthropic through your Claude account.")),
+      ("L'agent", "The agent"))
+
 d.chapter("5", ("Raccourcis et mises à jour", "Shortcuts and updates"))
 d.add(title(("Raccourcis", "Shortcuts"), ("Raccourcis clavier", "Keyboard shortcuts")) +
       table((["Raccourci", "Action"], ["Shortcut", "Action"]),
