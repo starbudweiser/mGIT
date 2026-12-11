@@ -70,7 +70,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func showMainWindow() {
         if mainWindow == nil { createMainWindow(showImmediately: true) }
-        mainWindow?.mgitCenterOnPointerScreen()
         mainWindow?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -96,14 +95,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         win.isMovableByWindowBackground = true
         win.backgroundColor = Theme.bgNS
         win.isReleasedWhenClosed = false
-        win.delegate = self
+        // Taille et place mémorisées (dérogation à Socle, demandée pour mGIT).
+        let saved = savedFrame()
+        if let saved { win.setFrameOrigin(saved.origin) }
         let zoom = effectiveZoom(for: win)
         WindowChrome.scale = zoom
         win.contentViewController = hosting
         win.contentMinSize = NSSize(width: Self.baseSize.width * zoom, height: Self.baseSize.height * zoom)
         let area = (NSScreen.main?.visibleFrame.size) ?? NSSize(width: 1440, height: 900)
         win.setContentSize(NSSize(width: min(1180 * zoom, area.width).rounded(), height: min(740 * zoom, area.height).rounded()))
-        win.mgitCenterOnPointerScreen()
+        if let saved {
+            win.setFrame(saved, display: false)
+        } else {
+            win.mgitCenterOnPointerScreen()
+        }
+        // Après le placement : la mise en place ne doit pas écraser ce qui est mémorisé.
+        win.delegate = self
         DispatchQueue.main.async { WindowChrome.placeButtons(win) }
 
         if showImmediately {
@@ -115,6 +122,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             win.orderOut(nil)
         }
         self.mainWindow = win
+    }
+
+    private static let frameKey = "mainWindowFrame"
+
+    private func saveFrame(_ n: Notification) {
+        // Les captures gardent la taille par défaut et ne changent rien.
+        guard !isCaptureLaunch, let win = n.object as? NSWindow, win === mainWindow,
+              !win.styleMask.contains(.fullScreen) else { return }
+        UserDefaults.standard.set(NSStringFromRect(win.frame), forKey: Self.frameKey)
+    }
+
+    /// Cadre mémorisé, ramené dans l'écran qui le contient le plus ; nil si cet écran a disparu.
+    private func savedFrame() -> NSRect? {
+        guard !isCaptureLaunch, let text = UserDefaults.standard.string(forKey: Self.frameKey) else { return nil }
+        var frame = NSRectFromString(text)
+        func overlap(_ screen: NSScreen) -> CGFloat {
+            let common = screen.visibleFrame.intersection(frame)
+            return common.width * common.height
+        }
+        guard frame.width > 0, let screen = NSScreen.screens.max(by: { overlap($0) < overlap($1) }),
+              overlap(screen) > 0 else { return nil }
+        let area = screen.visibleFrame
+        frame.size.width = min(frame.width, area.width)
+        frame.size.height = min(frame.height, area.height)
+        frame.origin.x = min(max(frame.minX, area.minX), area.maxX - frame.width)
+        frame.origin.y = min(max(frame.minY, area.minY), area.maxY - frame.height)
+        return frame
     }
 
     func effectiveZoom(for window: NSWindow?) -> CGFloat {
@@ -143,7 +177,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func placeMainButtons(_ notification: Notification) {
         if let win = notification.object as? NSWindow { WindowChrome.placeButtons(win) }
     }
-    func windowDidResize(_ n: Notification) { placeMainButtons(n) }
+    func windowDidResize(_ n: Notification) {
+        placeMainButtons(n)
+        saveFrame(n)
+    }
+    func windowDidMove(_ n: Notification) { saveFrame(n) }
     func windowDidBecomeKey(_ n: Notification) { placeMainButtons(n) }
     func windowDidResignKey(_ n: Notification) { placeMainButtons(n) }
     func windowDidExitFullScreen(_ n: Notification) { placeMainButtons(n) }
