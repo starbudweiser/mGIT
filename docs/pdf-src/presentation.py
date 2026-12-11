@@ -75,7 +75,7 @@ d.opener("3", ("En bref", "At a glance"),
 
 d.add(title(("En bref", "At a glance"), ("Fiche technique", "Technical specs")) +
       table((["Sujet", "Détail"], ["Topic", "Detail"]),
-            [(["Version", "1.4.0 · licence MIT"], ["Version", "1.4.0 · MIT license"]),
+            [(["Version", "1.4.1 · licence MIT"], ["Version", "1.4.1 · MIT license"]),
              (["Système", "macOS 14 ou plus · Apple Silicon"], ["System", "macOS 14 or later · Apple Silicon"]),
              (["Langues", "français, anglais, espagnol, italien"], ["Languages", "French, English, Spanish, Italian"]),
              (["Moteur", "Git système (/usr/bin/git) + gh CLI pour les Pull Requests, les Statistiques et les Retours ; Claude Code pour l'agent (facultatif)"], ["Engine", "System Git (/usr/bin/git) + gh CLI for Pull Requests, Statistics and Feedback; Claude Code for the agent (optional)"]),
@@ -94,5 +94,5 @@ d.add(title(("Licence et soutien", "License and support"), ("Libre et gratuit", 
            ["mGIT is released under the <b>MIT license</b>, as is and without warranty. Source code and notarized releases are at <b>github.com/starbudweiser/mGIT</b>."], tags=True) +
       note(("<b>♥ Soutenir le projet</b> : entièrement facultatif, aucune fonction bloquée. Lien dans la fenêtre « À propos » : github.com/sponsors/starbudweiser.",
             "<b>♥ Support the project</b>: optional, no feature locked. Link in the “About” window: github.com/sponsors/starbudweiser.")) +
-      stats([("37", ("outils MCP", "MCP tools")), ("4", ("langues", "languages")), ("2", ("thèmes", "themes")), ("1.4.0", ("version décrite ici", "version described here"))]),
+      stats([("37", ("outils MCP", "MCP tools")), ("4", ("langues", "languages")), ("2", ("thèmes", "themes")), ("1.4.1", ("version décrite ici", "version described here"))]),
       ("Licence", "License"))
