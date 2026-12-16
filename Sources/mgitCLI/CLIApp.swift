@@ -237,10 +237,7 @@ enum StandaloneExecutor {
             return String(data: data, encoding: .utf8)
         }
 
-        let confirmDestructive: Bool = {
-            let defaults = UserDefaults(suiteName: "fr.stephan.mgit")
-            return defaults?.object(forKey: "mcpConfirmDestructive") as? Bool ?? true
-        }()
+        let confirmDestructive = AppPaths.confirmDestructive()
 
         func guardStandaloneDestructive(_ action: String) throws {
             if req.source == "mcp" && confirmDestructive && req.params["force"] != "true" {

@@ -176,7 +176,8 @@ public final class GitService: Sendable {
         let untracked = files.filter { $0.kind == .untracked }.map(\.path)
 
         if !tracked.isEmpty {
-            let res = try await runner.runGit(["checkout", "--"] + tracked, in: repoURL)
+            // Noms exacts : sans cela « a[1].txt » est un motif qui écarterait aussi « a1.txt ».
+            let res = try await runner.runGit(["--literal-pathspecs", "checkout", "--"] + tracked, in: repoURL)
             guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
         }
         for path in untracked {

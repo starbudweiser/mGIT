@@ -8,6 +8,18 @@ public enum AppPaths {
         return ProcessInfo.processInfo.environment["MGIT_DEV"] == "1"
     }
 
+    public static var preferencesDomain: String {
+        isDev ? "fr.stephan.mgit.dev" : "fr.stephan.mgit"
+    }
+
+    /// Réglage « Confirmer avant push… » écrit par l'appli. Lu par CFPreferences : `UserDefaults(suiteName:)`
+    /// refuse l'identifiant du paquet courant, or mgit-cli vit dans celui de l'appli.
+    public static func confirmDestructive(domain: String = preferencesDomain) -> Bool {
+        // Le serveur MCP reste lancé longtemps : relire le réglage à chaque demande.
+        CFPreferencesAppSynchronize(domain as CFString)
+        return CFPreferencesCopyAppValue("mcpConfirmDestructive" as CFString, domain as CFString) as? Bool ?? true
+    }
+
     public static var appFolderName: String {
         isDev ? "mGIT Dev" : "mGIT"
     }

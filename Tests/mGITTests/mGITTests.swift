@@ -215,6 +215,86 @@ final class CommandSafetyTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: rootFile, encoding: .utf8), "2\n")
     }
 
+    func testConfirmSettingIsReadFromThePreferencesDomain() {
+        let domain = "fr.stephan.mgit.test-\(UUID().uuidString)"
+        func write(_ value: Bool?) {
+            CFPreferencesSetAppValue("mcpConfirmDestructive" as CFString, value.map { $0 as CFBoolean }, domain as CFString)
+            CFPreferencesAppSynchronize(domain as CFString)
+        }
+        defer { write(nil) }
+        XCTAssertTrue(AppPaths.confirmDestructive(domain: domain), "protégé par défaut")
+        write(false)
+        XCTAssertFalse(AppPaths.confirmDestructive(domain: domain))
+        write(true)
+        XCTAssertTrue(AppPaths.confirmDestructive(domain: domain))
+    }
+
+    func testParserUndoesGitQuoting() {
+        let sample = #"""
+        ? "\303\251t\303\251.txt"
+        ? "a\"b\\c\td.txt"
+        ? "un espace.txt"
+        2 R. N... 100644 100644 100644 aaa aaa R100 "nouveau \"x\".txt"	"ancien \303\240.txt"
+        """#
+        let changes = StatusParser.parse(sample).changes
+        XCTAssertEqual(changes.map(\.path), ["été.txt", "a\"b\\c\td.txt", "un espace.txt", "nouveau \"x\".txt"])
+        XCTAssertEqual(changes.last?.oldPath, "ancien à.txt")
+    }
+
+    func testSpecialFileNamesCanBeStagedAndDiscardedByName() async throws {
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mgit-noms-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let git = GitService.shared
+        try await git.initRepository(at: tmp)
+        _ = try await GitRunner.shared.runGit(["config", "user.name", "Test"], in: tmp)
+        _ = try await GitRunner.shared.runGit(["config", "user.email", "test@example.com"], in: tmp)
+        let names = ["été.txt", "un espace.txt", "a \"guillemet\".txt", "anti\\slash.txt", "tab\tu.txt", "Élan à côté/ça va.txt"]
+        func write(_ text: String) throws {
+            for name in names {
+                let url = tmp.appendingPathComponent(name)
+                try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try text.write(to: url, atomically: true, encoding: .utf8)
+            }
+        }
+
+        try write("1\n")
+        var changes = try await git.status(in: tmp).changes
+        XCTAssertEqual(Set(changes.map(\.path)), Set(names))
+        for name in names { try await git.stage(paths: [name], in: tmp) }
+        changes = try await git.status(in: tmp).changes
+        XCTAssertTrue(changes.allSatisfy { $0.isStaged && !$0.hasUnstagedChanges })
+        try await git.unstage(paths: ["été.txt"], in: tmp)
+        changes = try await git.status(in: tmp).changes
+        XCTAssertEqual(changes.filter { !$0.isStaged }.map(\.path), ["été.txt"])
+        try await git.stage(paths: ["été.txt"], in: tmp)
+        try await git.commit(summary: "base", in: tmp)
+
+        try write("2\n")
+        changes = try await git.status(in: tmp).changes
+        XCTAssertEqual(Set(changes.map(\.path)), Set(names))
+        XCTAssertTrue(changes.allSatisfy { $0.additions == 1 && $0.deletions == 1 })
+        for name in names { try await git.discard(.paths([name]), in: tmp) }
+        changes = try await git.status(in: tmp).changes
+        XCTAssertTrue(changes.isEmpty)
+
+        // Écarter « a[1].txt » ne doit pas écarter « a1.txt », qui correspond au motif.
+        let bracket = tmp.appendingPathComponent("a[1].txt")
+        let plain = tmp.appendingPathComponent("a1.txt")
+        for url in [bracket, plain] { try "1\n".write(to: url, atomically: true, encoding: .utf8) }
+        try await git.stageAll(in: tmp)
+        try await git.commit(summary: "crochets", in: tmp)
+        for url in [bracket, plain] { try "2\n".write(to: url, atomically: true, encoding: .utf8) }
+        try await git.discard(.paths(["a[1].txt"]), in: tmp)
+        changes = try await git.status(in: tmp).changes
+        XCTAssertEqual(changes.map(\.path), ["a1.txt"])
+        try await git.discard(.paths(["a1.txt"]), in: tmp)
+
+        _ = try await GitRunner.shared.runGit(["mv", "été.txt", "été \"2\".txt"], in: tmp)
+        changes = try await git.status(in: tmp).changes
+        XCTAssertEqual(changes.first?.path, "été \"2\".txt")
+        XCTAssertEqual(changes.first?.oldPath, "été.txt")
+    }
+
     func testUnansweredBridgeRequestIsNotReplayed() throws {
         let path = "/tmp/mgit-\(UUID().uuidString.prefix(8)).sock"
         let server = socket(AF_UNIX, SOCK_STREAM, 0)

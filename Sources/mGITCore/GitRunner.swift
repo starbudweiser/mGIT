@@ -74,7 +74,8 @@ public final class GitRunner: Sendable {
         guard let gitPath = resolveExecutable("git") else {
             throw GitError.executableNotFound("git")
         }
-        return try await runProcess(executable: gitPath, arguments: arguments, in: directory, stdin: stdin)
+        // Sans core.quotePath=false, git écrit « été » en octal (\303\251t\303\251) dans le statut et les diffs.
+        return try await runProcess(executable: gitPath, arguments: ["-c", "core.quotePath=false"] + arguments, in: directory, stdin: stdin)
     }
 
     public func runGH(

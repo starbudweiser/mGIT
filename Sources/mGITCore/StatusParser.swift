@@ -117,10 +117,33 @@ public enum StatusParser {
         }
     }
 
+    /// Annule l'échappement façon C de git entre guillemets : `\"`, `\\`, `\t`, `\n`, octets en octal (`\303\251`).
     private static func unquote(_ path: String) -> String {
-        guard path.hasPrefix("\""), path.hasSuffix("\""), path.count >= 2 else { return path }
-        return String(path.dropFirst().dropLast())
-            .replacingOccurrences(of: "\\\"", with: "\"")
-            .replacingOccurrences(of: "\\\\", with: "\\")
+        guard path.hasPrefix("\""), path.hasSuffix("\""), path.utf8.count >= 2 else { return path }
+        let controls: [UInt8: UInt8] = [
+            UInt8(ascii: "a"): 7, UInt8(ascii: "b"): 8, UInt8(ascii: "t"): 9, UInt8(ascii: "n"): 10,
+            UInt8(ascii: "v"): 11, UInt8(ascii: "f"): 12, UInt8(ascii: "r"): 13
+        ]
+        let octal = UInt8(ascii: "0")...UInt8(ascii: "7")
+        var bytes: [UInt8] = []
+        var input = path.utf8.dropFirst().dropLast().makeIterator()
+        while let byte = input.next() {
+            guard byte == UInt8(ascii: "\\"), let next = input.next() else {
+                bytes.append(byte)
+                continue
+            }
+            if octal.contains(next) {
+                var value = Int(next - octal.lowerBound)
+                for _ in 0..<2 {
+                    if let digit = input.next(), octal.contains(digit) {
+                        value = value * 8 + Int(digit - octal.lowerBound)
+                    }
+                }
+                bytes.append(UInt8(truncatingIfNeeded: value))
+            } else {
+                bytes.append(controls[next] ?? next)
+            }
+        }
+        return String(decoding: bytes, as: UTF8.self)
     }
 }
