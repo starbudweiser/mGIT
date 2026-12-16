@@ -56,6 +56,14 @@ public final class RepoStore: Sendable {
         return nil
     }
 
+    /// Dépôt désigné explicitement (nom enregistré ou chemin). `nil` s'il n'existe pas : on n'en prend jamais un autre à la place.
+    public func locate(_ query: String) -> URL? {
+        if let found = resolve(query: query) { return found.url }
+        let expanded = (query as NSString).expandingTildeInPath
+        guard FileManager.default.fileExists(atPath: expanded) else { return nil }
+        return URL(fileURLWithPath: expanded).standardizedFileURL
+    }
+
     public func scanDirectory(at folderURL: URL) -> [Repository] {
         let fm = FileManager.default
         guard let entries = try? fm.contentsOfDirectory(

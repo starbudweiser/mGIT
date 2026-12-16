@@ -3,8 +3,9 @@ import Darwin
 
 public enum SocketClient {
     /// Envoie une requête JSON sur une ligne au socket Unix de mGIT.app.
-    /// Retourne `nil` si l'application n'est pas en cours d'exécution ou ne répond pas.
-    public static func send(_ request: BridgeRequest, socketPath: String = AppPaths.socketPath) -> BridgeResponse? {
+    /// Retourne `nil` seulement si la requête n'a pas pu être remise (appli fermée). Une fois remise, l'absence de
+    /// réponse est une erreur : rejouer la commande en autonome l'exécuterait une seconde fois (« undo » doublé).
+    public static func send(_ request: BridgeRequest, socketPath: String = AppPaths.socketPath, timeoutSeconds: Int = 120) -> BridgeResponse? {
         guard FileManager.default.fileExists(atPath: socketPath) else { return nil }
 
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
@@ -29,7 +30,7 @@ public enum SocketClient {
         }
         guard connected == 0 else { return nil }
 
-        var timeout = timeval(tv_sec: 15, tv_usec: 0)
+        var timeout = timeval(tv_sec: timeoutSeconds, tv_usec: 0)
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
 
         guard var payload = try? JSONEncoder().encode(request) else { return nil }
@@ -52,7 +53,7 @@ public enum SocketClient {
             }
         }
 
-        guard !responseData.isEmpty else { return nil }
-        return try? JSONDecoder().decode(BridgeResponse.self, from: responseData)
+        return (try? JSONDecoder().decode(BridgeResponse.self, from: responseData))
+            ?? BridgeResponse(ok: false, error: "mGIT n'a pas répondu : la commande a peut-être été exécutée, vérifiez avant de la relancer.")
     }
 }

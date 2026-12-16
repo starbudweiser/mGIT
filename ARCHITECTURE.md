@@ -79,12 +79,12 @@ mGIT/
 | --- | --- | --- |
 | Dépôts & UI | `repos`, `open <dépôt\|chemin>`, `add <chemin>`, `clone <url> [dossier]`, `ui <changes\|history\|prs> [--file <chemin>]` | `mgit_list_repos`, `mgit_select_repo`, `mgit_add_repo`, `mgit_clone_repo`, `mgit_open_view` |
 | Lecture Git | `status`, `diff [fichier] [--staged]`, `log [-n 20]`, `show <sha>` | `mgit_status`, `mgit_diff`, `mgit_log`, `mgit_show_commit` |
-| Staging & Commit | `stage <fichiers\|--all>`, `unstage <fichiers\|--all>`, `discard <fichiers>`, `commit -m <msg> [-b <desc>] [--amend]`, `undo` | `mgit_stage`, `mgit_unstage`, `mgit_discard`, `mgit_commit`, `mgit_amend_commit`, `mgit_undo_last_commit` |
+| Staging & Commit | `stage <fichiers…> \| --all`, `unstage <fichiers…> \| --all`, `discard <fichiers…> \| --all`, `commit -m <msg> [-b <desc>] [--amend]`, `undo` | `mgit_stage`, `mgit_unstage`, `mgit_discard`, `mgit_commit`, `mgit_amend_commit`, `mgit_undo_last_commit` |
 | Branches & Stash | `branches`, `branch <nom>`, `checkout <nom>`, `merge <nom>`, `stash [list\|push\|pop]` | `mgit_list_branches`, `mgit_create_branch`, `mgit_checkout_branch`, `mgit_merge_branch`, `mgit_stash_list`, `mgit_stash_push`, `mgit_stash_pop` |
 | Sync & GitHub | `fetch`, `pull`, `push`, `pr list`, `pr create` | `mgit_fetch`, `mgit_pull`, `mgit_push`, `mgit_list_prs`, `mgit_create_pr` |
 
 ### Garde-fous de sécurité
-- Réglage activé par défaut : **« Confirmer avant push ou action destructrice »** (`push`, `discard`, suppression de branche) pour les appels MCP (en CLI interactif, option `--yes` disponible).
+- Réglage activé par défaut : **« Confirmer avant push ou action destructrice »** (`push`, `discard`, suppression de branche) pour les appels MCP.
 - Quand un agent appelle une action protégée, `mGIT` affiche une bannière de confirmation dans l'interface ; l'appel attend la validation ou le refus.
 - Journal complet des appels CLI / MCP consultable dans **Réglages → CLI & MCP**.
 

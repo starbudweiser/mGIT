@@ -69,7 +69,7 @@ d.add(title(("Automatisation", "Automation"), ("Commandes CLI et outils MCP", "C
       table((["Famille", "Exemples CLI / MCP"], ["Group", "CLI / MCP examples"]),
             [(["Dépôts", "mgit repos · mgit_list_repos · mgit_select_repo · mgit_clone_repo"], ["Repositories", "mgit repos · mgit_list_repos · mgit_select_repo · mgit_clone_repo"]),
              (["État & Diff", "mgit status --json · mgit diff · mgit_status · mgit_diff"], ["Status & Diff", "mgit status --json · mgit diff · mgit_status · mgit_diff"]),
-             (["Index & Commit", "mgit stage · mgit commit -m … · mgit_stage · mgit_commit · mgit_undo_last_commit"], ["Stage & Commit", "mgit stage · mgit commit -m … · mgit_stage · mgit_commit · mgit_undo_last_commit"]),
+             (["Index & Commit", "mgit stage --all · mgit commit -m … · mgit_stage · mgit_commit · mgit_undo_last_commit"], ["Stage & Commit", "mgit stage --all · mgit commit -m … · mgit_stage · mgit_commit · mgit_undo_last_commit"]),
              (["Branches & Stash", "mgit branches · mgit_create_branch · mgit_merge_branch · mgit_stash_push"], ["Branches & Stash", "mgit branches · mgit_create_branch · mgit_merge_branch · mgit_stash_push"]),
              (["Carte GitUp", "mgit_graph · mgit_cherry_pick · mgit_rebase · mgit_reset · mgit_squash · mgit_reflog"], ["GitUp Map", "mgit_graph · mgit_cherry_pick · mgit_rebase · mgit_reset · mgit_squash · mgit_reflog"]),
              (["Tags & PR", "mgit_list_tags · mgit_create_tag · mgit_list_prs · mgit_create_pr"], ["Tags & PRs", "mgit_list_tags · mgit_create_tag · mgit_list_prs · mgit_create_pr"]),

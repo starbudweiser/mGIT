@@ -1,3 +1,4 @@
+import Darwin
 import XCTest
 @testable import mGITCore
 @testable import mGIT
@@ -142,5 +143,95 @@ final class GitHubStatsTests: XCTestCase {
         XCTAssertEqual(merged.days(14).last, "2026-12-02")
         XCTAssertEqual(merged.days(0).first, "2026-11-01")
         XCTAssertEqual(merged.repos[0].visits(on: merged.days(14)), 8)
+    }
+}
+
+final class CommandSafetyTests: XCTestCase {
+    private func run(_ args: String...) throws -> CLIInvocation? {
+        if case .run(let invocation) = try CLIArguments.parse(args) { return invocation }
+        return nil
+    }
+
+    func testHelpNeverRunsAnything() throws {
+        for args in [["stage", "--help"], ["stage", "-h"], ["discard", "--all", "--help"], ["push", "-h"], ["mcp", "--help"], ["commit", "-m", "--help"], ["help"], []] {
+            XCTAssertEqual(try CLIArguments.parse(args), .help, args.joined(separator: " "))
+        }
+    }
+
+    func testUnknownOrIncompleteCommandsAreRefused() {
+        let refused = [["stage"], ["unstage"], ["discard"], ["stage", ""], ["stage", "--al"], ["stage", "--all", "a"],
+                       ["discard", "-f"], ["push", "--force"], ["push", "origin"], ["reset", "abc", "--hard"],
+                       ["stash", "drop"], ["stash", "push", "a.txt"], ["tag", "x"], ["squash", "deux", "-m", "x"],
+                       ["commit", "-am", "x"], ["commit", "-m", "--amend"], ["status", "--repo"], ["status", "--repo=x"]]
+        for args in refused {
+            XCTAssertThrowsError(try CLIArguments.parse(args), args.joined(separator: " "))
+        }
+    }
+
+    func testExplicitForms() throws {
+        XCTAssertEqual(try run("stage", "--all")?.flags, ["--all"])
+        XCTAssertEqual(try run("stage", "--", "-notes.txt")?.positionals, ["-notes.txt"])
+        XCTAssertEqual(try run("commit", "-m", "t", "-b", "- point")?.values["-b"], "- point")
+        XCTAssertEqual(try run("--json", "status")?.command, "status")
+    }
+
+    func testPathSelectionNeedsExplicitAll() throws {
+        XCTAssertThrowsError(try PathSelection(params: [:]))
+        XCTAssertThrowsError(try PathSelection(params: ["paths": ""]))
+        XCTAssertThrowsError(try PathSelection(params: ["paths": "a", "all": "true"]))
+        XCTAssertEqual(try PathSelection(params: ["all": "true"]), .all)
+        XCTAssertEqual(try PathSelection(params: ["paths": "a\nb"]), .paths(["a", "b"]))
+    }
+
+    func testNothingIsTouchedWithoutExplicitRequest() async throws {
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mgit-safety-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let git = GitService.shared
+        try await git.initRepository(at: tmp)
+        _ = try await GitRunner.shared.runGit(["config", "user.name", "Test"], in: tmp)
+        _ = try await GitRunner.shared.runGit(["config", "user.email", "test@example.com"], in: tmp)
+        let sub = tmp.appendingPathComponent("sub")
+        try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true)
+        let rootFile = tmp.appendingPathComponent("a.txt")
+        let subFile = sub.appendingPathComponent("a.txt")
+        try "1\n".write(to: rootFile, atomically: true, encoding: .utf8)
+        try "1\n".write(to: subFile, atomically: true, encoding: .utf8)
+        try await git.stageAll(in: tmp)
+        try await git.commit(summary: "base", in: tmp)
+        try "2\n".write(to: rootFile, atomically: true, encoding: .utf8)
+        try "2\n".write(to: subFile, atomically: true, encoding: .utf8)
+
+        do { try await git.stage(paths: [], in: tmp); XCTFail("liste vide acceptée") } catch {}
+        do { try await git.discard(.paths(["a.txt", "absent"]), in: tmp); XCTFail("chemin inconnu accepté") } catch {}
+        do { try await git.checkoutBranch(named: ".", in: tmp); XCTFail("checkout . accepté") } catch {}
+        var changes = try await git.status(in: tmp).changes
+        XCTAssertEqual(changes.count, 2)
+        XCTAssertFalse(changes.contains { $0.isStaged })
+
+        // Depuis un sous-dossier, « a.txt » désigne sub/a.txt, pas celui de la racine.
+        try await git.discard(.paths(["a.txt"]), in: sub)
+        changes = try await git.status(in: tmp).changes
+        XCTAssertEqual(changes.map(\.path), ["a.txt"])
+        XCTAssertEqual(try String(contentsOf: rootFile, encoding: .utf8), "2\n")
+    }
+
+    func testUnansweredBridgeRequestIsNotReplayed() throws {
+        let path = "/tmp/mgit-\(UUID().uuidString.prefix(8)).sock"
+        let server = socket(AF_UNIX, SOCK_STREAM, 0)
+        defer { close(server); unlink(path) }
+        var addr = sockaddr_un()
+        addr.sun_family = sa_family_t(AF_UNIX)
+        _ = path.withCString { source in
+            withUnsafeMutablePointer(to: &addr.sun_path.0) { strcpy($0, source) }
+        }
+        let bound = withUnsafePointer(to: &addr) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.bind(server, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
+        }
+        XCTAssertEqual(bound, 0)
+        XCTAssertEqual(listen(server, 1), 0)
+        // Le serveur ne répond jamais : la requête est remise, donc pas de repli (nil) qui la rejouerait.
+        let response = SocketClient.send(BridgeRequest(action: "undo_last_commit"), socketPath: path, timeoutSeconds: 1)
+        XCTAssertEqual(response?.ok, false)
+        XCTAssertNil(SocketClient.send(BridgeRequest(action: "status"), socketPath: path + ".absent"))
     }
 }

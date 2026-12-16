@@ -5,24 +5,23 @@ import mGITCore
 enum mgitCLIMain {
     static func main() async {
         let args = Array(CommandLine.arguments.dropFirst())
-        guard let cmd = args.first else {
-            printUsage()
-            exit(0)
-        }
-
-        if cmd == "mcp" {
-            await MCPStdioServer.run()
-            exit(0)
-        }
-
-        if cmd == "-h" || cmd == "--help" || cmd == "help" {
-            printUsage()
-            exit(0)
-        }
-
         let jsonOutput = args.contains("--json")
-        let cleanArgs = args.filter { $0 != "--json" }
-        let response = await executeCLI(args: cleanArgs)
+        let response: BridgeResponse
+        do {
+            switch try CLIArguments.parse(args) {
+            case .help:
+                printUsage()
+                exit(0)
+            case .run(let invocation):
+                if invocation.command == "mcp" {
+                    await MCPStdioServer.run()
+                    exit(0)
+                }
+                response = await executeCLI(invocation)
+            }
+        } catch {
+            response = BridgeResponse(ok: false, error: error.localizedDescription)
+        }
 
         if jsonOutput {
             if let payload = response.jsonPayload, response.ok {
@@ -36,35 +35,36 @@ enum mgitCLIMain {
             }
         } else {
             FileHandle.standardError.write(Data("Erreur : \(response.error ?? "inconnue")\n".utf8))
-            exit(1)
         }
+        exit(response.ok ? 0 : 1)
     }
 
-    static func executeCLI(args: [String]) async -> BridgeResponse {
-        guard let cmd = args.first else { return BridgeResponse(ok: false, error: "Commande manquante.") }
-        let rest = Array(args.dropFirst())
+    static func executeCLI(_ invocation: CLIInvocation) async -> BridgeResponse {
+        let cmd = invocation.command
+        let rest = invocation.positionals
         let cwd = FileManager.default.currentDirectoryPath
+        let store = RepoStore.shared
 
-        func flagValue(_ name: String) -> String? {
-            guard let idx = rest.firstIndex(of: name), idx + 1 < rest.count else { return nil }
-            return rest[idx + 1]
+        func flagValue(_ name: String) -> String? { invocation.values[name] }
+        func has(_ flag: String) -> Bool { invocation.flags.contains(flag) }
+
+        // Les chemins relatifs sont résolus ici : l'appli n'a pas le même dossier courant.
+        let repoQuery = (cmd == "open" || cmd == "add" ? rest.first : nil) ?? flagValue("--repo") ?? cwd
+        guard let repoParam = store.locate(repoQuery)?.path else {
+            return BridgeResponse(ok: false, error: "Dépôt introuvable : \(repoQuery)")
         }
-
-        let repoParam = flagValue("--repo") ?? cwd
         var request: BridgeRequest
 
         switch cmd {
         case "repos":
             request = BridgeRequest(source: "cli", action: "list_repos")
         case "open":
-            let target = rest.first ?? cwd
-            request = BridgeRequest(source: "cli", action: "select_repo", params: ["repo": target])
+            request = BridgeRequest(source: "cli", action: "select_repo", params: ["repo": repoParam])
         case "add":
-            let target = rest.first ?? cwd
-            request = BridgeRequest(source: "cli", action: "add_repo", params: ["path": target])
+            request = BridgeRequest(source: "cli", action: "add_repo", params: ["path": repoParam])
         case "clone":
-            guard rest.count >= 2 else { return BridgeResponse(ok: false, error: "Usage : mgit clone <url> <destination>") }
-            request = BridgeRequest(source: "cli", action: "clone_repo", params: ["url": rest[0], "destination": rest[1]])
+            let destination = URL(fileURLWithPath: (rest[1] as NSString).expandingTildeInPath).standardizedFileURL.path
+            request = BridgeRequest(source: "cli", action: "clone_repo", params: ["url": rest[0], "destination": destination])
         case "logs":
             let limit = flagValue("-n") ?? "20"
             request = BridgeRequest(source: "cli", action: "agent_logs", params: ["limit": limit])
@@ -72,81 +72,70 @@ enum mgitCLIMain {
             let limit = flagValue("-n") ?? "120"
             request = BridgeRequest(source: "cli", action: "graph", params: ["repo": repoParam, "limit": limit])
         case "cherry-pick":
-            guard let sha = rest.first else { return BridgeResponse(ok: false, error: "Usage : mgit cherry-pick <sha>") }
-            request = BridgeRequest(source: "cli", action: "cherry_pick", params: ["repo": repoParam, "sha": sha])
+            request = BridgeRequest(source: "cli", action: "cherry_pick", params: ["repo": repoParam, "sha": rest[0]])
         case "rebase":
-            guard let target = rest.first else { return BridgeResponse(ok: false, error: "Usage : mgit rebase <cible>") }
-            request = BridgeRequest(source: "cli", action: "rebase", params: ["repo": repoParam, "target": target])
+            request = BridgeRequest(source: "cli", action: "rebase", params: ["repo": repoParam, "target": rest[0]])
         case "reset":
-            guard let target = rest.first else { return BridgeResponse(ok: false, error: "Usage : mgit reset <sha> [--soft|--mixed]") }
-            let mode = rest.contains("--mixed") ? "mixed" : "soft"
-            request = BridgeRequest(source: "cli", action: "reset", params: ["repo": repoParam, "target": target, "mode": mode])
+            let mode = has("--mixed") ? "mixed" : "soft"
+            request = BridgeRequest(source: "cli", action: "reset", params: ["repo": repoParam, "target": rest[0], "mode": mode])
         case "squash":
-            guard let count = rest.first, let msg = flagValue("-m") else { return BridgeResponse(ok: false, error: "Usage : mgit squash <nb> -m \"message\"") }
-            request = BridgeRequest(source: "cli", action: "squash", params: ["repo": repoParam, "count": count, "message": msg])
+            request = BridgeRequest(source: "cli", action: "squash", params: ["repo": repoParam, "count": rest[0], "message": flagValue("-m") ?? ""])
         case "tag":
-            let sub = rest.first ?? "list"
-            if sub == "create", rest.count >= 2 {
+            switch rest.first {
+            case "create":
                 var p = ["repo": repoParam, "name": rest[1]]
                 if rest.count >= 3 { p["sha"] = rest[2] }
                 request = BridgeRequest(source: "cli", action: "create_tag", params: p)
-            } else if sub == "delete", rest.count >= 2 {
+            case "delete":
                 request = BridgeRequest(source: "cli", action: "delete_tag", params: ["repo": repoParam, "name": rest[1]])
-            } else {
+            default:
                 request = BridgeRequest(source: "cli", action: "list_tags", params: ["repo": repoParam])
             }
         case "reflog":
             let limit = flagValue("-n") ?? "25"
             request = BridgeRequest(source: "cli", action: "reflog", params: ["repo": repoParam, "limit": limit])
         case "ui":
-            let view = rest.first ?? "changes"
-            var params = ["view": view]
+            var params = ["view": rest.first ?? "changes"]
             if let file = flagValue("--file") { params["file"] = file }
             request = BridgeRequest(source: "cli", action: "open_view", params: params)
         case "status":
             request = BridgeRequest(source: "cli", action: "status", params: ["repo": repoParam])
         case "diff":
             var params = ["repo": repoParam]
-            if rest.contains("--staged") { params["staged"] = "true" }
-            if let file = rest.first(where: { !$0.hasPrefix("-") }) { params["file"] = file }
+            if has("--staged") { params["staged"] = "true" }
+            if let file = rest.first { params["file"] = file }
             request = BridgeRequest(source: "cli", action: "diff", params: params)
         case "log":
             let limit = flagValue("-n") ?? "20"
             request = BridgeRequest(source: "cli", action: "log", params: ["repo": repoParam, "limit": limit])
         case "show":
-            guard let sha = rest.first else { return BridgeResponse(ok: false, error: "Usage : mgit show <sha>") }
-            request = BridgeRequest(source: "cli", action: "show_commit", params: ["repo": repoParam, "sha": sha])
-        case "stage":
-            let paths = rest.contains("--all") ? "" : rest.filter { !$0.hasPrefix("-") }.joined(separator: "\n")
-            request = BridgeRequest(source: "cli", action: "stage", params: ["repo": repoParam, "paths": paths])
-        case "unstage":
-            let paths = rest.contains("--all") ? "" : rest.filter { !$0.hasPrefix("-") }.joined(separator: "\n")
-            request = BridgeRequest(source: "cli", action: "unstage", params: ["repo": repoParam, "paths": paths])
-        case "discard":
-            let paths = rest.filter { !$0.hasPrefix("-") }.joined(separator: "\n")
-            request = BridgeRequest(source: "cli", action: "discard", params: ["repo": repoParam, "paths": paths, "force": "true"])
+            request = BridgeRequest(source: "cli", action: "show_commit", params: ["repo": repoParam, "sha": rest[0]])
+        case "stage", "unstage", "discard":
+            var params = ["repo": repoParam]
+            if has("--all") {
+                params["all"] = "true"
+            } else {
+                params["paths"] = rest.joined(separator: "\n")
+            }
+            if cmd == "discard" { params["force"] = "true" }
+            request = BridgeRequest(source: "cli", action: cmd, params: params)
         case "commit":
-            guard let msg = flagValue("-m") else { return BridgeResponse(ok: false, error: "Usage : mgit commit -m \"message\" [-b \"desc\"] [--amend]") }
-            var params = ["repo": repoParam, "message": msg]
+            var params = ["repo": repoParam, "message": flagValue("-m") ?? ""]
             if let desc = flagValue("-b") { params["description"] = desc }
-            if rest.contains("--amend") { params["amend"] = "true" }
+            if has("--amend") { params["amend"] = "true" }
             request = BridgeRequest(source: "cli", action: "commit", params: params)
         case "undo":
             request = BridgeRequest(source: "cli", action: "undo_last_commit", params: ["repo": repoParam])
         case "branches":
             request = BridgeRequest(source: "cli", action: "list_branches", params: ["repo": repoParam])
         case "branch":
-            guard let name = rest.first else { return BridgeResponse(ok: false, error: "Usage : mgit branch <nom>") }
-            request = BridgeRequest(source: "cli", action: "create_branch", params: ["repo": repoParam, "name": name])
+            request = BridgeRequest(source: "cli", action: "create_branch", params: ["repo": repoParam, "name": rest[0]])
         case "checkout":
-            guard let name = rest.first else { return BridgeResponse(ok: false, error: "Usage : mgit checkout <branche>") }
-            request = BridgeRequest(source: "cli", action: "checkout_branch", params: ["repo": repoParam, "name": name])
+            request = BridgeRequest(source: "cli", action: "checkout_branch", params: ["repo": repoParam, "name": rest[0]])
         case "merge":
-            guard let name = rest.first else { return BridgeResponse(ok: false, error: "Usage : mgit merge <branche>") }
-            request = BridgeRequest(source: "cli", action: "merge_branch", params: ["repo": repoParam, "name": name])
+            request = BridgeRequest(source: "cli", action: "merge_branch", params: ["repo": repoParam, "name": rest[0]])
         case "stash":
-            let sub = rest.first ?? "list"
-            switch sub {
+            switch rest.first {
             case "push":
                 var params = ["repo": repoParam]
                 if let m = flagValue("-m") { params["message"] = m }
@@ -163,10 +152,8 @@ enum mgitCLIMain {
         case "push":
             request = BridgeRequest(source: "cli", action: "push", params: ["repo": repoParam, "force": "true"])
         case "pr":
-            let sub = rest.first ?? "list"
-            if sub == "create" {
-                guard let title = flagValue("--title") else { return BridgeResponse(ok: false, error: "Usage : mgit pr create --title \"...\"") }
-                request = BridgeRequest(source: "cli", action: "create_pr", params: ["repo": repoParam, "title": title, "body": flagValue("--body") ?? ""])
+            if rest.first == "create" {
+                request = BridgeRequest(source: "cli", action: "create_pr", params: ["repo": repoParam, "title": flagValue("--title") ?? "", "body": flagValue("--body") ?? ""])
             } else {
                 request = BridgeRequest(source: "cli", action: "list_prs", params: ["repo": repoParam])
             }
@@ -208,9 +195,9 @@ enum mgitCLIMain {
           mgit diff [fichier] [--staged]      Afficher les différences
           mgit log [-n 20]                    Historique des commits
           mgit show <sha>                     Diff d'un commit
-          mgit stage <fichiers|--all>         Indexer des fichiers
-          mgit unstage <fichiers|--all>       Désindexer des fichiers
-          mgit discard <fichiers>             Écarter les modifications
+          mgit stage <fichiers…> | --all      Indexer des fichiers (tout : --all)
+          mgit unstage <fichiers…> | --all    Désindexer des fichiers (tout : --all)
+          mgit discard <fichiers…> | --all    Écarter les modifications (tout : --all, irréversible)
           mgit commit -m <msg> [-b <desc>]    Créer un commit [--amend]
           mgit undo                           Annuler le dernier commit (--soft HEAD~1)
           mgit branches                       Lister les branches
@@ -225,6 +212,10 @@ enum mgitCLIMain {
         Options globales :
           --json                              Sortie JSON structurée
           --repo <nom|chemin>                 Cibler un dépôt précis
+          -h, --help                          Afficher cette aide, sans rien exécuter
+          --                                  Fin des options (fichier dont le nom commence par -)
+
+        Une option inconnue ou un argument en trop est refusé et rien n'est exécuté.
         """)
     }
 }
@@ -236,11 +227,7 @@ enum StandaloneExecutor {
 
         func repoURL() -> URL? {
             if let q = req.params["repo"], !q.isEmpty {
-                if let found = store.resolve(query: q) { return found.url }
-                let expanded = (q as NSString).expandingTildeInPath
-                if FileManager.default.fileExists(atPath: expanded) {
-                    return URL(fileURLWithPath: expanded)
-                }
+                return store.locate(q)
             }
             return store.load().first?.url
         }
@@ -263,6 +250,11 @@ enum StandaloneExecutor {
 
         let response: BridgeResponse
         do {
+            // Un dépôt nommé mais introuvable n'est jamais remplacé par un autre.
+            if !["select_repo", "add_repo"].contains(req.action),
+               let q = req.params["repo"], !q.isEmpty, store.locate(q) == nil {
+                throw GitError.commandFailed("Dépôt introuvable : \(q)")
+            }
             switch req.action {
             case "agent_logs":
                 let limit = Int(req.params["limit"] ?? "20") ?? 20
@@ -285,13 +277,14 @@ enum StandaloneExecutor {
                 response = BridgeResponse(ok: true, message: "Rebase OK : \(target)")
             case "reset":
                 let mode = req.params["mode"] ?? "soft"
+                guard ["soft", "mixed"].contains(mode) else { throw GitError.commandFailed("Mode de reset refusé : \(mode) (soft ou mixed).") }
                 if mode != "soft" { try guardStandaloneDestructive("reset --\(mode)") }
                 guard let url = repoURL(), let target = req.params["target"] else { throw GitError.commandFailed("Cible requise.") }
                 try await git.reset(to: target, mode: mode, in: url)
                 response = BridgeResponse(ok: true, message: "Reset --\(mode) OK")
             case "squash":
                 guard let url = repoURL(), let msg = req.params["message"] else { throw GitError.commandFailed("Message requis.") }
-                let count = Int(req.params["count"] ?? "2") ?? 2
+                guard let count = Int(req.params["count"] ?? "") else { throw GitError.commandFailed("Paramètre 'count' requis (nombre de commits).") }
                 try await git.squashLast(count: count, message: msg, in: url)
                 response = BridgeResponse(ok: true, message: "Squash OK")
             case "list_tags":
@@ -348,21 +341,17 @@ enum StandaloneExecutor {
                 response = BridgeResponse(ok: true, message: "\(sha) (+\(diff.additions) −\(diff.deletions))", jsonPayload: encodeJSON(diff))
             case "stage":
                 guard let url = repoURL() else { throw GitError.invalidRepository("Aucun dépôt") }
-                let paths = (req.params["paths"] ?? "").split(separator: "\n").map(String.init).filter { !$0.isEmpty }
-                try await git.stage(paths: paths, in: url)
+                try await git.stage(try PathSelection(params: req.params), in: url)
                 response = BridgeResponse(ok: true, message: "OK")
             case "unstage":
                 guard let url = repoURL() else { throw GitError.invalidRepository("Aucun dépôt") }
-                let paths = (req.params["paths"] ?? "").split(separator: "\n").map(String.init).filter { !$0.isEmpty }
-                try await git.unstage(paths: paths, in: url)
+                try await git.unstage(try PathSelection(params: req.params), in: url)
                 response = BridgeResponse(ok: true, message: "OK")
             case "discard":
+                let selection = try PathSelection(params: req.params)
                 try guardStandaloneDestructive("discard")
                 guard let url = repoURL() else { throw GitError.invalidRepository("Aucun dépôt") }
-                let rawPaths = (req.params["paths"] ?? "").split(separator: "\n").map(String.init).filter { !$0.isEmpty }
-                let st = try await git.status(in: url)
-                let targets = rawPaths.isEmpty ? st.changes : st.changes.filter { rawPaths.contains($0.path) }
-                try await git.discard(files: targets, in: url)
+                try await git.discard(selection, in: url)
                 response = BridgeResponse(ok: true, message: "OK")
             case "commit":
                 guard let url = repoURL() else { throw GitError.invalidRepository("Aucun dépôt") }
@@ -472,17 +461,13 @@ enum MCPStdioServer {
                 let params = obj["params"] as? [String: Any] ?? [:]
                 let toolName = params["name"] as? String ?? ""
                 let rawArgs = params["arguments"] as? [String: Any] ?? [:]
-                let action = toolName.hasPrefix("mgit_") ? String(toolName.dropFirst("mgit_".count)) : toolName
-                var stringParams: [String: String] = [:]
-                for (k, v) in rawArgs {
-                    if let arr = v as? [String] {
-                        stringParams[k] = arr.joined(separator: "\n")
-                    } else {
-                        stringParams[k] = "\(v)"
-                    }
+                let bridgeResp: BridgeResponse
+                do {
+                    let request = try bridgeRequest(tool: toolName, arguments: rawArgs)
+                    bridgeResp = await mgitCLIMain.dispatchWithFallback(request)
+                } catch {
+                    bridgeResp = BridgeResponse(ok: false, error: error.localizedDescription)
                 }
-                let bridgeReq = BridgeRequest(source: "mcp", action: action, params: stringParams)
-                let bridgeResp = await mgitCLIMain.dispatchWithFallback(bridgeReq)
                 let text = bridgeResp.ok ? (bridgeResp.jsonPayload ?? bridgeResp.message ?? "OK") : (bridgeResp.error ?? "Erreur")
                 result = [
                     "content": [["type": "text", "text": text]],
@@ -507,6 +492,31 @@ enum MCPStdioServer {
         }
     }
 
+    /// Seuls les outils et paramètres déclarés passent (un « force » glissé par un agent contournait le garde-fou).
+    private static func bridgeRequest(tool name: String, arguments: [String: Any]) throws -> BridgeRequest {
+        let fullName = name.hasPrefix("mgit_") ? name : "mgit_\(name)"
+        guard let definition = toolDefinitions().first(where: { $0["name"] as? String == fullName }),
+              let schema = definition["inputSchema"] as? [String: Any],
+              let properties = schema["properties"] as? [String: Any] else {
+            throw CLIUsageError(message: "Outil inconnu : \(name)")
+        }
+        var stringParams: [String: String] = [:]
+        for (key, value) in arguments {
+            guard properties[key] != nil || key == "repo" else {
+                throw CLIUsageError(message: "Paramètre inconnu pour \(fullName) : \(key) (rien n'a été exécuté)")
+            }
+            if value is NSNull { continue }
+            if let array = value as? [String] {
+                stringParams[key] = array.joined(separator: "\n")
+            } else if let number = value as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() {
+                stringParams[key] = number.boolValue ? "true" : "false"
+            } else {
+                stringParams[key] = "\(value)"
+            }
+        }
+        return BridgeRequest(source: "mcp", action: String(fullName.dropFirst("mgit_".count)), params: stringParams)
+    }
+
     private static func writeJSON(_ dict: [String: Any]) {
         guard let data = try? JSONSerialization.data(withJSONObject: dict),
               let str = String(data: data, encoding: .utf8) else { return }
@@ -526,6 +536,8 @@ enum MCPStdioServer {
             ]
         }
         let repoProp: [String: Any] = ["type": "string", "description": "Nom ou chemin du dépôt (optionnel si un dépôt est actif)"]
+        let pathsProp: [String: Any] = ["type": "array", "items": ["type": "string"]]
+        let allProp: [String: Any] = ["type": "boolean", "description": "Tous les fichiers du dépôt. À n'utiliser que si on l'a demandé ; incompatible avec paths."]
         return [
             tool("mgit_list_repos", "Liste les dépôts Git enregistrés dans mGIT."),
             tool("mgit_select_repo", "Active un dépôt dans mGIT.", ["repo": repoProp], required: ["repo"]),
@@ -536,9 +548,9 @@ enum MCPStdioServer {
             tool("mgit_diff", "Retourne le diff unifié du dépôt ou d'un fichier.", ["repo": repoProp, "file": ["type": "string"], "staged": ["type": "boolean"]]),
             tool("mgit_log", "Retourne l'historique des derniers commits.", ["repo": repoProp, "limit": ["type": "integer"]]),
             tool("mgit_show_commit", "Retourne le diff d'un commit par son SHA.", ["repo": repoProp, "sha": ["type": "string"]], required: ["sha"]),
-            tool("mgit_stage", "Indexe des fichiers (ou tout si paths est vide).", ["repo": repoProp, "paths": ["type": "array", "items": ["type": "string"]]]),
-            tool("mgit_unstage", "Désindexe des fichiers (ou tout si paths est vide).", ["repo": repoProp, "paths": ["type": "array", "items": ["type": "string"]]]),
-            tool("mgit_discard", "Écarte des modifications locales (protégé par confirmation).", ["repo": repoProp, "paths": ["type": "array", "items": ["type": "string"]]]),
+            tool("mgit_stage", "Indexe les fichiers de paths. Pour tout indexer : all=true.", ["repo": repoProp, "paths": pathsProp, "all": allProp]),
+            tool("mgit_unstage", "Désindexe les fichiers de paths. Pour tout désindexer : all=true.", ["repo": repoProp, "paths": pathsProp, "all": allProp]),
+            tool("mgit_discard", "Écarte les modifications des fichiers de paths, ou de tous avec all=true (irréversible, protégé par confirmation).", ["repo": repoProp, "paths": pathsProp, "all": allProp]),
             tool("mgit_commit", "Crée un commit avec résumé et description facultative.", ["repo": repoProp, "message": ["type": "string"], "description": ["type": "string"], "amend": ["type": "boolean"]], required: ["message"]),
             tool("mgit_undo_last_commit", "Annule le dernier commit en conservant les changements (reset --soft HEAD~1).", ["repo": repoProp]),
             tool("mgit_list_branches", "Liste les branches locales.", ["repo": repoProp]),
@@ -559,7 +571,7 @@ enum MCPStdioServer {
             tool("mgit_cherry_pick", "Applique un commit précis sur la branche courante.", ["repo": repoProp, "sha": ["type": "string"]], required: ["sha"]),
             tool("mgit_rebase", "Rebase la branche courante sur une cible (protégé par confirmation).", ["repo": repoProp, "target": ["type": "string"]], required: ["target"]),
             tool("mgit_reset", "Déplace HEAD vers un commit (mode: soft ou mixed ; mixed protégé par confirmation).", ["repo": repoProp, "target": ["type": "string"], "mode": ["type": "string"]], required: ["target"]),
-            tool("mgit_squash", "Fusionne les N derniers commits en un seul commit.", ["repo": repoProp, "count": ["type": "integer"], "message": ["type": "string"]], required: ["message"]),
+            tool("mgit_squash", "Fusionne les N derniers commits en un seul commit.", ["repo": repoProp, "count": ["type": "integer"], "message": ["type": "string"]], required: ["count", "message"]),
             tool("mgit_list_tags", "Liste les tags du dépôt.", ["repo": repoProp]),
             tool("mgit_create_tag", "Crée un tag sur HEAD ou sur un commit précis.", ["repo": repoProp, "name": ["type": "string"], "sha": ["type": "string"]], required: ["name"]),
             tool("mgit_delete_tag", "Supprime un tag local (protégé par confirmation).", ["repo": repoProp, "name": ["type": "string"]], required: ["name"]),

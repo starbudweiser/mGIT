@@ -129,11 +129,7 @@ final class MCPBridgeServer: @unchecked Sendable {
 
         func resolveRepoURL() async -> URL? {
             if let explicit = req.params["repo"], !explicit.isEmpty {
-                if let found = store.resolve(query: explicit) { return found.url }
-                let expanded = (explicit as NSString).expandingTildeInPath
-                if FileManager.default.fileExists(atPath: expanded) {
-                    return URL(fileURLWithPath: expanded)
-                }
+                return store.locate(explicit)
             }
             return await MainActor.run { AppState.shared.currentRepo?.url }
         }
@@ -168,6 +164,11 @@ final class MCPBridgeServer: @unchecked Sendable {
 
         do {
             let resp: BridgeResponse
+            // Un dépôt nommé mais introuvable n'est jamais remplacé par le dépôt actif.
+            if !["select_repo", "add_repo"].contains(req.action),
+               let explicit = req.params["repo"], !explicit.isEmpty, store.locate(explicit) == nil {
+                throw GitError.commandFailed("Dépôt introuvable : \(explicit)")
+            }
             switch req.action {
             case "list_repos":
                 let repos = store.load()
@@ -267,6 +268,7 @@ final class MCPBridgeServer: @unchecked Sendable {
                     throw GitError.commandFailed("Paramètre 'target' requis.")
                 }
                 let mode = req.params["mode"] ?? "soft"
+                guard ["soft", "mixed"].contains(mode) else { throw GitError.commandFailed("Mode de reset refusé : \(mode) (soft ou mixed).") }
                 if mode != "soft" {
                     guard await requireGuardIfNeeded(action: "reset --\(mode)", detail: target) else { throw GitError.cancelled }
                 }
@@ -278,7 +280,7 @@ final class MCPBridgeServer: @unchecked Sendable {
                 guard let url = await resolveRepoURL(), let msg = req.params["message"] else {
                     throw GitError.commandFailed("Paramètre 'message' requis.")
                 }
-                let count = Int(req.params["count"] ?? "2") ?? 2
+                guard let count = Int(req.params["count"] ?? "") else { throw GitError.commandFailed("Paramètre 'count' requis (nombre de commits).") }
                 try await git.squashLast(count: count, message: msg, in: url)
                 await AppState.shared.refreshAll()
                 resp = BridgeResponse(ok: true, message: "Squash de \(count) commits effectué")
@@ -338,27 +340,23 @@ final class MCPBridgeServer: @unchecked Sendable {
 
             case "stage":
                 guard let url = await resolveRepoURL() else { throw GitError.invalidRepository("Aucun dépôt actif") }
-                let paths = (req.params["paths"] ?? "").split(separator: "\n").map(String.init).filter { !$0.isEmpty }
-                try await git.stage(paths: paths, in: url)
+                try await git.stage(try PathSelection(params: req.params), in: url)
                 await AppState.shared.refreshAll()
                 resp = BridgeResponse(ok: true, message: "Fichiers indexés")
 
             case "unstage":
                 guard let url = await resolveRepoURL() else { throw GitError.invalidRepository("Aucun dépôt actif") }
-                let paths = (req.params["paths"] ?? "").split(separator: "\n").map(String.init).filter { !$0.isEmpty }
-                try await git.unstage(paths: paths, in: url)
+                try await git.unstage(try PathSelection(params: req.params), in: url)
                 await AppState.shared.refreshAll()
                 resp = BridgeResponse(ok: true, message: "Fichiers désindexés")
 
             case "discard":
                 guard let url = await resolveRepoURL() else { throw GitError.invalidRepository("Aucun dépôt actif") }
-                let rawPaths = (req.params["paths"] ?? "").split(separator: "\n").map(String.init).filter { !$0.isEmpty }
-                guard await requireGuardIfNeeded(action: "discard", detail: rawPaths.joined(separator: ", ")) else {
+                let selection = try PathSelection(params: req.params)
+                guard await requireGuardIfNeeded(action: "discard", detail: selection.summary) else {
                     throw GitError.cancelled
                 }
-                let st = try await git.status(in: url)
-                let targets = rawPaths.isEmpty ? st.changes : st.changes.filter { rawPaths.contains($0.path) }
-                try await git.discard(files: targets, in: url)
+                try await git.discard(selection, in: url)
                 await AppState.shared.refreshAll()
                 resp = BridgeResponse(ok: true, message: "Modifications écartées")
 

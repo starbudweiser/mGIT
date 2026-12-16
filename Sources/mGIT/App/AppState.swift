@@ -347,9 +347,9 @@ final class AppState: ObservableObject {
         let allStaged = !status.changes.isEmpty && status.changes.allSatisfy { $0.isStaged && !$0.hasUnstagedChanges }
         await runAction {
             if allStaged {
-                try await self.git.unstage(paths: [], in: repo.url)
+                try await self.git.unstageAll(in: repo.url)
             } else {
-                try await self.git.stage(paths: [], in: repo.url)
+                try await self.git.stageAll(in: repo.url)
             }
             await self.refreshAll()
         }
@@ -378,7 +378,7 @@ final class AppState: ObservableObject {
         let amend = amendMode
         await runAction {
             if self.stagedCount == 0 && !self.status.changes.isEmpty {
-                try await self.git.stage(paths: [], in: repo.url)
+                try await self.git.stageAll(in: repo.url)
             }
             try await self.git.commit(summary: summary, description: desc, amend: amend, in: repo.url)
             self.commitSummary = ""

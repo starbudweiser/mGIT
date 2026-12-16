@@ -75,15 +75,88 @@ public final class GitService: Sendable {
     }
 
     public func stage(paths: [String], in repoURL: URL) async throws {
-        let args = paths.isEmpty ? ["add", "-A"] : ["add", "--"] + paths
-        let res = try await runner.runGit(args, in: repoURL)
-        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+        try await runIndex(["add", "--"], paths: paths, in: repoURL)
     }
 
     public func unstage(paths: [String], in repoURL: URL) async throws {
-        let args = paths.isEmpty ? ["reset", "HEAD"] : ["reset", "HEAD", "--"] + paths
-        let res = try await runner.runGit(args, in: repoURL)
+        try await runIndex(["reset", "HEAD", "--"], paths: paths, in: repoURL)
+    }
+
+    public func stageAll(in repoURL: URL) async throws {
+        let res = try await runner.runGit(["add", "-A"], in: repoURL)
         guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+    }
+
+    public func unstageAll(in repoURL: URL) async throws {
+        let res = try await runner.runGit(["reset", "HEAD"], in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+    }
+
+    public func stage(_ selection: PathSelection, in repoURL: URL) async throws {
+        switch selection {
+        case .all: try await stageAll(in: repoURL)
+        case .paths(let paths): try await stage(paths: paths, in: repoURL)
+        }
+    }
+
+    public func unstage(_ selection: PathSelection, in repoURL: URL) async throws {
+        switch selection {
+        case .all: try await unstageAll(in: repoURL)
+        case .paths(let paths): try await unstage(paths: paths, in: repoURL)
+        }
+    }
+
+    /// Une liste vide est une erreur, jamais « tout ».
+    private func runIndex(_ command: [String], paths: [String], in repoURL: URL) async throws {
+        guard !paths.isEmpty else { throw GitError.commandFailed("Aucun fichier indiqué.") }
+        let res = try await runner.runGit(command + paths, in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+    }
+
+    /// Les chemins sont relatifs à `repoURL`, comme avec git, même depuis un sous-dossier.
+    /// Un chemin sans modification fait échouer toute la demande avant d'écarter quoi que ce soit.
+    public func discard(_ selection: PathSelection, in repoURL: URL) async throws {
+        let top = URL(fileURLWithPath: try await revParse("--show-toplevel", in: repoURL))
+        let prefix = try await revParse("--show-prefix", in: repoURL)
+        let changes = try await status(in: top).changes
+        var targets = changes
+        if case .paths(let paths) = selection {
+            let wanted = paths.map { Self.rootRelative($0, prefix: prefix, top: top) }
+            let unknown = zip(paths, wanted).filter { pair in !changes.contains { $0.path == pair.1 } }.map(\.0)
+            guard unknown.isEmpty else {
+                throw GitError.commandFailed("Aucune modification pour : \(unknown.joined(separator: ", ")) (rien n'a été écarté).")
+            }
+            targets = changes.filter { wanted.contains($0.path) }
+        }
+        try await discard(files: targets, in: top)
+    }
+
+    private func revParse(_ option: String, in repoURL: URL) async throws -> String {
+        let res = try await runner.runGit(["rev-parse", option], in: repoURL)
+        guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
+        return res.stdout.trimmingCharacters(in: .newlines)
+    }
+
+    private static func rootRelative(_ path: String, prefix: String, top: URL) -> String {
+        if path.hasPrefix("/") {
+            let full = URL(fileURLWithPath: path).resolvingSymlinksInPath().path
+            let root = top.resolvingSymlinksInPath().path + "/"
+            return full.hasPrefix(root) ? String(full.dropFirst(root.count)) : path
+        }
+        var parts: [Substring] = []
+        for part in (prefix + path).split(separator: "/") where part != "." {
+            if part != ".." {
+                parts.append(part)
+            } else if parts.popLast() == nil {
+                return path
+            }
+        }
+        return parts.joined(separator: "/")
+    }
+
+    /// Un nom commençant par « - » serait lu par git comme une option.
+    private func checkRef(_ value: String) throws {
+        if value.count > 1 && value.hasPrefix("-") { throw GitError.commandFailed("Nom invalide : \(value)") }
     }
 
     public func stageHunk(diff: FileDiff, hunk: DiffHunk, in repoURL: URL) async throws {
@@ -164,6 +237,7 @@ public final class GitService: Sendable {
     }
 
     public func showCommitDiff(sha: String, in repoURL: URL) async throws -> FileDiff {
+        try checkRef(sha)
         let res = try await runner.runGit(["show", "--no-color", "--format=", sha], in: repoURL)
         guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
         return DiffParser.parse(path: sha, rawDiff: res.stdout)
@@ -200,16 +274,19 @@ public final class GitService: Sendable {
     }
 
     public func checkoutBranch(named name: String, in repoURL: URL) async throws {
-        let res = try await runner.runGit(["checkout", name], in: repoURL)
+        try checkRef(name)
+        let res = try await runner.runGit(["checkout", name, "--"], in: repoURL)
         guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
     }
 
     public func mergeBranch(named name: String, in repoURL: URL) async throws {
+        try checkRef(name)
         let res = try await runner.runGit(["merge", name], in: repoURL)
         guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr.isEmpty ? res.stdout : res.stderr) }
     }
 
     public func deleteBranch(named name: String, force: Bool = false, in repoURL: URL) async throws {
+        try checkRef(name)
         let res = try await runner.runGit(["branch", force ? "-D" : "-d", name], in: repoURL)
         guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
     }
@@ -260,6 +337,7 @@ public final class GitService: Sendable {
     }
 
     public func clone(url: String, into destination: URL) async throws {
+        try checkRef(url)
         let res = try await runner.runGit(["clone", url, destination.path], in: destination.deletingLastPathComponent())
         guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
     }
@@ -376,23 +454,26 @@ public final class GitService: Sendable {
     }
 
     public func cherryPick(sha: String, in repoURL: URL) async throws {
+        try checkRef(sha)
         let res = try await runner.runGit(["cherry-pick", sha], in: repoURL)
         guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr.isEmpty ? res.stdout : res.stderr) }
     }
 
     public func rebase(onto target: String, in repoURL: URL) async throws {
+        try checkRef(target)
         let res = try await runner.runGit(["rebase", target], in: repoURL)
         guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr.isEmpty ? res.stdout : res.stderr) }
     }
 
     public func reset(to target: String, mode: String = "soft", in repoURL: URL) async throws {
+        try checkRef(target)
         let flag: String
         switch mode.lowercased() {
         case "mixed": flag = "--mixed"
         case "hard": flag = "--hard"
         default: flag = "--soft"
         }
-        let res = try await runner.runGit(["reset", flag, target], in: repoURL)
+        let res = try await runner.runGit(["reset", flag, target, "--"], in: repoURL)
         guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
     }
 
@@ -417,6 +498,8 @@ public final class GitService: Sendable {
     }
 
     public func createTag(named name: String, at sha: String? = nil, in repoURL: URL) async throws {
+        try checkRef(name)
+        try checkRef(sha ?? "")
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { throw GitError.commandFailed("Nom de tag vide.") }
         var args = ["tag", clean]
@@ -426,6 +509,7 @@ public final class GitService: Sendable {
     }
 
     public func deleteTag(named name: String, in repoURL: URL) async throws {
+        try checkRef(name)
         let res = try await runner.runGit(["tag", "-d", name], in: repoURL)
         guard res.exitCode == 0 else { throw GitError.commandFailed(res.stderr) }
     }

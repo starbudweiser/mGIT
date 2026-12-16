@@ -49,6 +49,8 @@ Par rapport à l'exécution directe de commandes shell `git` :
 - Les actions sensibles (`mgit_push`, `mgit_discard`, `mgit_delete_branch`) sont soumises au réglage **Confirmer avant push ou action destructrice** (activé par défaut) :
   - Fenêtre ouverte : bannière **Autoriser / Refuser** dans mGIT.
   - Mode silencieux ou appli fermée : action refusée proprement avec message explicite.
+- Rien n'est global par défaut : `stage`, `unstage` et `discard` exigent des fichiers ou `--all` (`all: true` en MCP).
+- `-h` ou `--help`, sur n'importe quelle commande, affiche l'aide sans rien exécuter. Une option, un paramètre ou un argument non reconnu est refusé, et un dépôt introuvable n'est jamais remplacé par un autre. Après `--`, tout est lu comme un nom de fichier.
 - Tous les appels (source `mcp` ou `cli`, méthode, résumé, statut) sont enregistrés en JSON Lines dans `~/Library/Application Support/mGIT/agent_calls.jsonl`.
 
 ---
@@ -91,9 +93,9 @@ Par rapport à l'exécution directe de commandes shell `git` :
 
 | Commande CLI (`mgit …`) | Outil MCP | Rôle |
 | --- | --- | --- |
-| `stage <fichiers\|--all>` | `mgit_stage` | Indexe des fichiers ou tout le dépôt |
-| `unstage <fichiers\|--all>` | `mgit_unstage` | Désindexe des fichiers |
-| `discard <fichiers>` | `mgit_discard` | Écarte les modifications locales (protégé en MCP) |
+| `stage <fichiers…> \| --all` | `mgit_stage` (`paths` ou `all`) | Indexe des fichiers, ou tout avec `--all` |
+| `unstage <fichiers…> \| --all` | `mgit_unstage` (`paths` ou `all`) | Désindexe des fichiers, ou tout avec `--all` |
+| `discard <fichiers…> \| --all` | `mgit_discard` (`paths` ou `all`) | Écarte les modifications locales (protégé en MCP) |
 | `commit -m <msg> [-b <desc>] [--amend]` | `mgit_commit` | Crée ou modifie un commit |
 | `undo` | `mgit_undo_last_commit` | Annule le dernier commit (`reset --soft HEAD~1`) |
 

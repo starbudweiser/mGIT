@@ -73,6 +73,8 @@ ln -sf "/Users/stephan/Applications/Applications Personnelles/mGIT.app/Contents/
 ### Safety & Audit
 - Force-push, hard reset, and destructive clean commands are not exposed.
 - `mgit_push`, `mgit_discard`, and `mgit_delete_branch` require confirmation when the guard is enabled (blocked cleanly in silent/headless mode).
+- Nothing is global by default: `stage`, `unstage` and `discard` need file paths or `--all` (`all: true` over MCP).
+- `-h` or `--help` on any command prints the help and runs nothing. Unknown options, parameters or extra arguments are rejected, and a repository that cannot be found is never replaced by another one.
 - Every CLI and MCP call is appended to `~/Library/Application Support/mGIT/agent_calls.jsonl` and readable via `mgit logs` or `mgit_agent_logs`.
 
 ### Main Commands & Tools
