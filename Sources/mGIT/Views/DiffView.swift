@@ -18,7 +18,7 @@ struct DiffView: View {
             }
             StatusBarView(state: state)
         }
-        .matSurface(radius: 12, fill: Theme.card)
+        .matSurface(radius: 8, fill: Theme.card)
     }
 
     private func header(for file: FileChange) -> some View {

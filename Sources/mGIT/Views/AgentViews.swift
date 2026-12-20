@@ -120,7 +120,7 @@ struct AgentPanel: View {
                     .padding(.horizontal, 11)
                     .padding(.vertical, 9)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.sunken))
+                    .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Theme.sunken))
                 VStack(alignment: .leading, spacing: 6) {
                     pill(L.t("agent.use"), primary: true) { agent.use(text, for: id) }
                     HStack(spacing: 6) {
@@ -138,7 +138,7 @@ struct AgentPanel: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .matSurface(radius: 10, fill: fill)
+            .matSurface(radius: 6, fill: fill)
     }
 
     private func body(_ text: String, size: CGFloat = 12.5, color: Color = Theme.text) -> some View {
@@ -208,7 +208,7 @@ struct AgentPlanView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .matSurface(radius: 12, fill: Theme.card)
+        .matSurface(radius: 8, fill: Theme.card)
     }
 
     @ViewBuilder
@@ -247,7 +247,7 @@ struct AgentPlanView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .matSurface(radius: 10, fill: Theme.panel)
+        .matSurface(radius: 6, fill: Theme.panel)
     }
 
     private func text(_ value: String) -> some View {

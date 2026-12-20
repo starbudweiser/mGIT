@@ -59,7 +59,7 @@ struct FeedbackView: View {
                     } else {
                         note(L.t("feedback.none"))
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .matSurface(radius: 12, fill: Theme.card)
+                            .matSurface(radius: 8, fill: Theme.card)
                     }
                 }
             }
@@ -208,7 +208,7 @@ struct FeedbackView: View {
             .padding(6)
         }
         .frame(maxHeight: .infinity)
-        .matSurface(radius: 12, fill: Theme.card)
+        .matSurface(radius: 8, fill: Theme.card)
     }
 
     // MARK: - Conversation
@@ -262,7 +262,7 @@ struct FeedbackView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .matSurface(radius: 12, fill: Theme.card)
+        .matSurface(radius: 8, fill: Theme.card)
     }
 
     /// Texte écrit par des tiers : affiché tel quel, sans mise en forme ni liens.
@@ -282,7 +282,7 @@ struct FeedbackView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .matSurface(radius: 10, fill: mine ? Theme.control : Theme.panel)
+        .matSurface(radius: 6, fill: mine ? Theme.control : Theme.panel)
         .padding(.leading, mine ? 48 : 0)
     }
 
@@ -315,7 +315,7 @@ struct FeedbackView: View {
         }
         .padding(12)
         .frame(maxHeight: .infinity, alignment: .topLeading)
-        .matSurface(radius: 12, fill: Theme.card)
+        .matSurface(radius: 8, fill: Theme.card)
     }
 
     private func tracking(_ item: FeedbackItem) -> some View {
@@ -384,7 +384,7 @@ struct FeedbackView: View {
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(on ? Theme.selected : Color.clear))
+            .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(on ? Theme.selected : Color.clear))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -458,9 +458,9 @@ private struct FeedbackRow: View {
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
                     .fill(tint)
-                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous)
                         .fill(selected || hover ? Theme.selected : Color.clear))
             )
             .contentShape(Rectangle())

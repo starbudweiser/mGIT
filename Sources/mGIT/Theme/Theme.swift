@@ -123,7 +123,7 @@ public enum Theme {
 }
 
 public extension View {
-    func matSurface(radius: CGFloat = 12, fill: Color = Theme.panel, floating: Bool = false) -> some View {
+    func matSurface(radius: CGFloat = 8, fill: Color = Theme.panel, floating: Bool = false) -> some View {
         self
             .background(
                 RoundedRectangle(cornerRadius: radius, style: .continuous)

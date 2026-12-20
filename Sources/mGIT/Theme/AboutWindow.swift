@@ -58,7 +58,7 @@ struct AboutView: View {
                 }
 
             VStack(spacing: 12) {
-                RoundedRectangle(cornerRadius: 19, style: .continuous)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(Theme.accent)
                     .frame(width: 84, height: 84)
                     .overlay(

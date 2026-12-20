@@ -116,7 +116,7 @@ struct SettingsView: View {
         let active = state.settingsTab == idx
         return Button { state.settingsTab = idx } label: {
             VStack(spacing: 5) {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
                     .fill(active ? fg : bg)
                     .frame(width: 28, height: 28)
                     .overlay(
@@ -130,7 +130,7 @@ struct SettingsView: View {
             }
             .textFrame(width: 92, height: 60)
             .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(active ? Theme.selected : Color.clear)
             )
         }
@@ -145,7 +145,7 @@ struct SettingsView: View {
     }
 
     private func rowIcon(_ systemName: String, bg: Color, fg: Color) -> some View {
-        RoundedRectangle(cornerRadius: 8, style: .continuous)
+        RoundedRectangle(cornerRadius: 5, style: .continuous)
             .fill(bg)
             .frame(width: 28, height: 28)
             .overlay(
@@ -224,7 +224,7 @@ struct SettingsView: View {
                     .frame(width: 170)
                 }
             }
-            .matSurface(radius: 13, fill: Theme.panel)
+            .matSurface(radius: 8, fill: Theme.panel)
         }
     }
 
@@ -276,7 +276,7 @@ struct SettingsView: View {
                         .background(Capsule().fill(Theme.okBg))
                 }
             }
-            .matSurface(radius: 13, fill: Theme.panel)
+            .matSurface(radius: 8, fill: Theme.panel)
         }
     }
 
@@ -312,7 +312,7 @@ struct SettingsView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                .matSurface(radius: 13, fill: Theme.panel)
+                .matSurface(radius: 8, fill: Theme.panel)
             }
 
             // 2. Serveur MCP local
@@ -358,7 +358,7 @@ struct SettingsView: View {
                         SandToggle(isOn: $state.mcpConfirmDestructive)
                     }
                 }
-                .matSurface(radius: 13, fill: Theme.panel)
+                .matSurface(radius: 8, fill: Theme.panel)
             }
 
             // 3. Configuration JSON colorée
@@ -379,8 +379,8 @@ struct SettingsView: View {
                 .textSelection(.enabled)
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Theme.sunken))
-                .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Theme.separator, lineWidth: 0.5))
+                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Theme.sunken))
+                .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Theme.separator, lineWidth: 0.5))
 
                 HStack {
                     Button {
@@ -449,7 +449,7 @@ struct SettingsView: View {
                         }
                     }
                     .padding(10)
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.sunken))
+                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.sunken))
                 }
             }
         }
@@ -505,7 +505,7 @@ struct SettingsView: View {
                     }
                 }
             }
-            .matSurface(radius: 13, fill: Theme.panel)
+            .matSurface(radius: 8, fill: Theme.panel)
         }
     }
 

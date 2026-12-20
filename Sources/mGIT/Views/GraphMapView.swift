@@ -84,7 +84,7 @@ struct GraphMapView: View {
                 StatusBarView(state: state)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .matSurface(radius: 12, fill: Theme.card)
+            .matSurface(radius: 8, fill: Theme.card)
 
             // Tiroir droit glissant (Proposition A, 540 px) par-dessus la Carte
             slideOverInspector
@@ -321,7 +321,7 @@ struct GraphMapView: View {
                         .padding(.horizontal, 12)
                         .frame(height: rowHeight)
                         .background(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
                                 .fill(selected ? Theme.selected : Color.clear)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 2)
@@ -445,7 +445,7 @@ struct GraphMapView: View {
                     Spacer()
                 }
             }
-            .matSurface(radius: 14, fill: Theme.float, floating: true)
+            .matSurface(radius: 9, fill: Theme.float, floating: true)
 
             // Poignée verticale discrète sur le bord gauche du tiroir
             Capsule()
@@ -570,7 +570,7 @@ struct GraphMapView: View {
             TextField(placeholder, text: $promptText)
                 .textFieldStyle(.plain)
                 .padding(10)
-                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.control))
+                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.control))
             HStack {
                 SmallActionButton(title: L.t("repo.close")) { promptMode = nil }
                 Spacer()

@@ -20,7 +20,7 @@ struct TopBarView: View {
         HStack(spacing: 8) {
             // Colonne gauche dynamique : 320 px avec panneau latéral, compacte (148 px) en vue Carte pleine largeur
             HStack(spacing: 0) {
-                Spacer().frame(width: 76)
+                Spacer().frame(width: 83)
                 Theme.brandedAppName(size: 15, weight: .bold)
                 Spacer()
             }
@@ -33,7 +33,7 @@ struct TopBarView: View {
                     state.showRepositoriesSheet.toggle()
                 } label: {
                     HStack(spacing: 8) {
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
                             .fill(Theme.accent)
                             .textFrame(width: 22, height: 22)
                             .overlay(

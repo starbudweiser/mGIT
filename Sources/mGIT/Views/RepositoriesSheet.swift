@@ -65,7 +65,7 @@ struct RepositoriesSheetView: View {
             }
             .padding(22)
             .frame(width: 720)
-            .matSurface(radius: 26, fill: Theme.float, floating: true)
+            .matSurface(radius: 16, fill: Theme.float, floating: true)
             .padding(.top, 34)
         }
     }
@@ -103,7 +103,7 @@ struct RepositoriesSheetView: View {
                     ForEach(filteredRepos) { repo in
                         let selected = state.currentRepo?.id == repo.id
                         HStack(spacing: 12) {
-                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
                                 .fill(Theme.accent)
                                 .frame(width: 34, height: 34)
                                 .overlay(
@@ -134,7 +134,7 @@ struct RepositoriesSheetView: View {
                             .background(Capsule().fill(Theme.accent))
                         }
                         .padding(10)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(selected ? Theme.selected : Theme.control))
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(selected ? Theme.selected : Theme.control))
                         .contentShape(Rectangle())
                         .onTapGesture { state.selectRepository(repo) }
                     }
@@ -149,7 +149,7 @@ struct RepositoriesSheetView: View {
             TextField(L.t("repo.clone_url"), text: $cloneURL)
                 .textFieldStyle(.plain)
                 .padding(10)
-                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.control))
+                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.control))
 
             HStack {
                 Text(destinationURL.path)
@@ -160,7 +160,7 @@ struct RepositoriesSheetView: View {
                 SmallActionButton(title: L.t("repo.clone_dest")) { pickDestination() }
             }
             .padding(10)
-            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.control))
+            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.control))
 
             Button(L.t("repo.clone_btn")) {
                 Task { await state.cloneRepository(urlString: cloneURL, destinationParent: destinationURL) }
@@ -180,7 +180,7 @@ struct RepositoriesSheetView: View {
             TextField(L.t("repo.new_name"), text: $newRepoName)
                 .textFieldStyle(.plain)
                 .padding(10)
-                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.control))
+                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.control))
 
             HStack {
                 Text(destinationURL.path)
@@ -191,7 +191,7 @@ struct RepositoriesSheetView: View {
                 SmallActionButton(title: L.t("repo.clone_dest")) { pickDestination() }
             }
             .padding(10)
-            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.control))
+            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.control))
 
             Button(L.t("repo.new_btn")) {
                 Task { await state.createNewRepository(name: newRepoName, parent: destinationURL) }
@@ -238,7 +238,7 @@ struct EmptyWelcomeView: View {
     var body: some View {
         HStack(spacing: 8) {
             VStack(spacing: 12) {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
                     .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [5]))
                     .foregroundColor(Theme.separator)
                     .overlay(
@@ -263,11 +263,11 @@ struct EmptyWelcomeView: View {
             }
             .padding(12)
             .frame(width: 320)
-            .matSurface(radius: 12, fill: Theme.panel)
+            .matSurface(radius: 8, fill: Theme.panel)
 
             VStack(spacing: 14) {
                 Spacer()
-                RoundedRectangle(cornerRadius: 19, style: .continuous)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(Theme.accent)
                     .frame(width: 84, height: 84)
                     .overlay(
@@ -320,14 +320,14 @@ struct EmptyWelcomeView: View {
                 Spacer()
             }
             .frame(maxWidth: .infinity)
-            .matSurface(radius: 12, fill: Theme.card)
+            .matSurface(radius: 8, fill: Theme.card)
         }
     }
 
     private func quickCard(icon: String, title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 8) {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
                     .fill(Theme.accentBg)
                     .frame(width: 34, height: 34)
                     .overlay(
@@ -340,7 +340,7 @@ struct EmptyWelcomeView: View {
                     .foregroundColor(Theme.text)
             }
             .frame(width: 128, height: 92)
-            .matSurface(radius: 13, fill: Theme.panel)
+            .matSurface(radius: 8, fill: Theme.panel)
         }
         .buttonStyle(.plain)
     }

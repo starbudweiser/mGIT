@@ -82,7 +82,7 @@ struct HistoryDetailView: View {
             }
             StatusBarView(state: state)
         }
-        .matSurface(radius: 12, fill: Theme.card)
+        .matSurface(radius: 8, fill: Theme.card)
     }
 }
 
@@ -146,7 +146,7 @@ struct BranchesPopoverView: View {
                         .font(.app(size: 12, design: .monospaced))
                         .padding(.horizontal, 10)
                         .textHeight(30)
-                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.control))
+                        .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Theme.control))
                         .onSubmit { submitCreate() }
 
                     Button(L.t("repo.open")) { submitCreate() }
@@ -155,7 +155,7 @@ struct BranchesPopoverView: View {
                         .foregroundColor(Theme.onAccent)
                         .padding(.horizontal, 10)
                         .textHeight(30)
-                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.accent))
+                        .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Theme.accent))
                 }
             } else {
                 HStack(spacing: 6) {
@@ -167,7 +167,7 @@ struct BranchesPopoverView: View {
                             .foregroundColor(Theme.onAccent)
                             .frame(maxWidth: .infinity)
                             .textHeight(32)
-                            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.accent))
+                            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.accent))
                     }
                     .buttonStyle(.plain)
                 }
@@ -209,7 +209,7 @@ struct BranchesPopoverView: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(branch.isCurrent ? Theme.selected : Color.clear))
+        .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(branch.isCurrent ? Theme.selected : Color.clear))
         .contentShape(Rectangle())
         .onTapGesture {
             if !branch.isCurrent {
@@ -297,7 +297,7 @@ struct PullRequestsSidebarView: View {
                             }
                             .padding(10)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(selected ? Theme.selected : Color.clear))
+                            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(selected ? Theme.selected : Color.clear))
                             .contentShape(Rectangle())
                             .onTapGesture { state.selectedPR = pr }
                         }
@@ -314,7 +314,7 @@ struct PullRequestsSidebarView: View {
                     .foregroundColor(Theme.onAccent)
                     .frame(maxWidth: .infinity)
                     .textHeight(34)
-                    .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.accent))
+                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.accent))
             }
             .buttonStyle(.plain)
             .padding(10)
@@ -337,12 +337,12 @@ struct PullRequestDetailView: View {
                     TextField(L.t("pr.create_title"), text: $newTitle)
                         .textFieldStyle(.plain)
                         .padding(10)
-                        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.control))
+                        .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.control))
                     TextEditor(text: $newBody)
                         .scrollContentBackground(.hidden)
                         .padding(8)
                         .frame(height: 160)
-                        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.control))
+                        .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.control))
                     HStack {
                         SmallActionButton(title: L.t("repo.close")) { state.showCreatePRSheet = false }
                         Spacer()
@@ -399,7 +399,7 @@ struct PullRequestDetailView: View {
                             }
                             .padding(14)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .matSurface(radius: 12, fill: Theme.panel)
+                            .matSurface(radius: 8, fill: Theme.panel)
                         }
 
                         HStack(spacing: 10) {
@@ -411,7 +411,7 @@ struct PullRequestDetailView: View {
                             .foregroundColor(Theme.onAccent)
                             .padding(.horizontal, 14)
                             .textHeight(34)
-                            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.accent))
+                            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.accent))
 
                             if let url = URL(string: pr.url) {
                                 SmallActionButton(title: L.t("pr.open_github")) {
@@ -431,6 +431,6 @@ struct PullRequestDetailView: View {
             }
             StatusBarView(state: state)
         }
-        .matSurface(radius: 12, fill: Theme.card)
+        .matSurface(radius: 8, fill: Theme.card)
     }
 }

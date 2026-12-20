@@ -132,7 +132,7 @@ struct StatsView: View {
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 8)
-        .matSurface(radius: 12, fill: Theme.card)
+        .matSurface(radius: 8, fill: Theme.card)
     }
 
     private func sortButton(_ title: String, _ sort: StatsStore.Sort, _ width: CGFloat) -> some View {
@@ -276,7 +276,7 @@ struct StatsView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .matSurface(radius: 12, fill: Theme.card)
+        .matSurface(radius: 8, fill: Theme.card)
     }
 
     private func card<C: View>(_ title: String, trailing: String? = nil, @ViewBuilder content: () -> C) -> some View {
@@ -291,7 +291,7 @@ struct StatsView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .matSurface(radius: 12, fill: Theme.card)
+        .matSurface(radius: 8, fill: Theme.card)
     }
 }
 
@@ -338,7 +338,7 @@ private struct RepoRow: View {
             .foregroundColor(Theme.text)
             .padding(.horizontal, 10)
             .textHeight(29)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hover ? Theme.selected : Color.clear))
+            .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(hover ? Theme.selected : Color.clear))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

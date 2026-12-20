@@ -31,7 +31,7 @@ struct MainWindowView: View {
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.errBg))
+                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.errBg))
                     .padding(.bottom, 8)
                 }
 
@@ -117,6 +117,6 @@ struct MainWindowView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .matSurface(radius: 12, fill: Theme.float, floating: true)
+        .matSurface(radius: 8, fill: Theme.float, floating: true)
     }
 }

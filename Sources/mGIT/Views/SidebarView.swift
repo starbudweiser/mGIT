@@ -38,7 +38,7 @@ struct SidebarView: View {
             }
         }
         .frame(width: Look.sidebarWidth)
-        .matSurface(radius: 12, fill: Theme.panel)
+        .matSurface(radius: 8, fill: Theme.panel)
     }
 
     private func tabButton(title: String, count: Int?, active: Bool, action: @escaping () -> Void) -> some View {
@@ -171,7 +171,7 @@ struct SidebarView: View {
         }
         .padding(.horizontal, 8)
         .textHeight(34)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(isSelected ? Theme.selected : Color.clear))
+        .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(isSelected ? Theme.selected : Color.clear))
         .contentShape(Rectangle())
         .onTapGesture {
             Task { await state.loadDiff(for: file) }
@@ -185,14 +185,14 @@ struct SidebarView: View {
                 .font(.app(size: 12.5))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.control))
+                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.control))
 
             TextEditor(text: $state.commitDescription)
                 .font(.app(size: 12))
                 .scrollContentBackground(.hidden)
                 .padding(6)
                 .textHeight(56)
-                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.control))
+                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.control))
                 .overlay(alignment: .topLeading) {
                     if state.commitDescription.isEmpty {
                         Text(L.t("commit.description"))
@@ -213,7 +213,7 @@ struct SidebarView: View {
                     .foregroundColor(Theme.onAccent)
                     .frame(maxWidth: .infinity)
                     .textHeight(36)
-                    .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.accent))
+                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.accent))
             }
             .buttonStyle(.plain)
             .disabled(state.commitSummary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || state.isBusy)
@@ -298,7 +298,7 @@ struct SidebarView: View {
                             }
                             .padding(.horizontal, 10)
                             .padding(.vertical, 8)
-                            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(selected ? Theme.selected : Color.clear))
+                            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(selected ? Theme.selected : Color.clear))
                             .contentShape(Rectangle())
                             .onTapGesture {
                                 Task { await state.loadCommitDiff(for: commit) }
@@ -315,11 +315,11 @@ struct SidebarView: View {
 struct CheckSquare: View {
     let checked: Bool
     var body: some View {
-        RoundedRectangle(cornerRadius: 4, style: .continuous)
+        RoundedRectangle(cornerRadius: 3, style: .continuous)
             .fill(checked ? Theme.accent : Color.clear)
             .frame(width: 15, height: 15)
             .overlay(
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                RoundedRectangle(cornerRadius: 3, style: .continuous)
                     .strokeBorder(checked ? Theme.accent : Theme.textTertiary, lineWidth: 1.5)
             )
             .overlay(
@@ -345,6 +345,6 @@ struct StatusKindBadge: View {
             .font(.app(size: 10.5, weight: .bold))
             .foregroundColor(fg)
             .frame(width: 18, height: 18)
-            .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(bg))
+            .background(RoundedRectangle(cornerRadius: 3, style: .continuous).fill(bg))
     }
 }
