@@ -22,6 +22,14 @@ d.add(title(("Atelier", "Workspace"), ("L'espace de travail", "The workspace")) 
              ("Visionneuse de diff avec coloration des ajouts/suppressions et bouton « Indexer ce bloc ».", "Diff viewer with addition/deletion highlighting and per-hunk “Stage hunk” action.")]),
       ("Atelier", "Workspace"))
 
+d.add(title(("Atelier", "Workspace"), ("L'historique des commits", "Commit history")) +
+      shot("history", ("L'onglet Historique liste les commits de la branche, du plus récent au plus ancien. Un clic affiche le message, l'auteur et le diff complet du commit.",
+                       "The History tab lists the branch's commits, newest first. Click one to see its message, author and full diff.")) +
+      bullets([("La recherche filtre par message, auteur ou SHA.", "Search filters by message, author or SHA."),
+               ("« Copier le SHA » met l'identifiant complet dans le presse-papiers.", "“Copy SHA” puts the full identifier on the clipboard."),
+               ("« Annuler (Revert) » crée un commit qui défait celui-ci, sans réécrire l'historique.", "“Revert” creates a commit that undoes this one, without rewriting history.")]),
+      ("Atelier", "Workspace"))
+
 # 2 -------------------------------------------------------------------------------------------------------------------------------
 d.opener("2", ("Carte visuelle GitUp", "GitUp visual map"),
          ("Lire l'histoire réelle des branches et réécrire des commits en toute sérénité.",

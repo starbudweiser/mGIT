@@ -53,7 +53,7 @@ struct HistoryDetailView: View {
                 .overlay(alignment: .bottom) { Rectangle().fill(Theme.separator).frame(height: 0.5) }
 
                 if let diff = state.commitDiff {
-                    ScrollView([.vertical, .horizontal]) {
+                    ScrollView(.vertical) {
                         LazyVStack(alignment: .leading, spacing: 0) {
                             ForEach(diff.hunks) { hunk in
                                 Text(hunk.header)
@@ -68,7 +68,7 @@ struct HistoryDetailView: View {
                                 }
                             }
                         }
-                        .frame(minWidth: 700, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 } else {
                     Spacer()
