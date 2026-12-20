@@ -118,16 +118,21 @@ public enum FeedbackAgent {
         return answer.map { AgentResult(answer: $0, readCode: readCode) }
     }
 
+    /// Ce dossier est-il bien le dépôt `owner/repo` ? On compare l'adresse d'origine.
+    public static func matches(_ url: URL, repo: String, owner: String) async -> Bool {
+        guard let res = try? await GitRunner.shared.runGit(["remote", "get-url", "origin"], in: url),
+              res.exitCode == 0 else { return false }
+        var remote = res.stdout.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if remote.hasSuffix(".git") { remote.removeLast(4) }
+        let wanted = "\(owner)/\(repo)".lowercased()
+        return remote.hasSuffix("/" + wanted) || remote.hasSuffix(":" + wanted)
+    }
+
     /// Dossier local du dépôt, seulement si son origine est bien celle du compte.
     public static func clone(of repo: String, owner: String) async -> URL? {
         for local in RepoStore.shared.load() {
             let url = URL(fileURLWithPath: local.path)
-            guard let res = try? await GitRunner.shared.runGit(["remote", "get-url", "origin"], in: url),
-                  res.exitCode == 0 else { continue }
-            var remote = res.stdout.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            if remote.hasSuffix(".git") { remote.removeLast(4) }
-            let wanted = "\(owner)/\(repo)".lowercased()
-            if remote.hasSuffix("/" + wanted) || remote.hasSuffix(":" + wanted) { return url }
+            if await matches(url, repo: repo, owner: owner) { return url }
         }
         return nil
     }

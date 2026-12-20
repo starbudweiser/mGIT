@@ -194,15 +194,30 @@ final class AgentStore: ObservableObject {
         NSPasteboard.general.setString(plan.markdown, forType: .string)
     }
 
+    /// Le dépôt n'est pas encore dans mGIT : on demande son dossier, puis on l'ajoute à la liste.
+    private func chooseClone(of repo: String, owner: String) async -> URL? {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.message = L.t("agent.pick_clone", repo)
+        guard panel.runModal() == .OK, let url = panel.url else { return nil }
+        guard await FeedbackAgent.matches(url, repo: repo, owner: owner) else {
+            store.error = L.t("agent.no_clone", repo)
+            return nil
+        }
+        RepoStore.shared.addRepository(at: url)
+        AppState.shared.repositories = RepoStore.shared.load()
+        return url
+    }
+
     /// Ouvre un Terminal avec Claude Code en mode plan dans le dépôt : c'est moi qui pilote.
     func handOff() {
         guard let plan else { return }
         let me = store.me
         Task {
-            guard let clone = await FeedbackAgent.clone(of: plan.repo, owner: me) else {
-                store.error = L.t("agent.no_clone", plan.repo)
-                return
-            }
+            var found = await FeedbackAgent.clone(of: plan.repo, owner: me)
+            if found == nil { found = await chooseClone(of: plan.repo, owner: me) }
+            guard let clone = found else { return }
             let folder = AppPaths.supportDirectory.appendingPathComponent("agent")
             let brief = folder.appendingPathComponent("plan.md")
             let script = folder.appendingPathComponent("plan.command")
