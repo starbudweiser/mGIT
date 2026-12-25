@@ -12,3 +12,5 @@ maquettes/maquettes-statistiques.html
 maquettes/maquettes-retours.html
 docs/anciens/
 maquettes/maquettes-agent.html
+assets/compile/AppIcon.icns
+!assets/AppIcon.icon/Assets/*.png

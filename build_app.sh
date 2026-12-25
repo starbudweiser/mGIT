@@ -26,6 +26,8 @@ chmod +x "$APP/Contents/MacOS/mGIT" "$APP/Contents/MacOS/mgit-cli"
 if [ -f assets/AppIcon.icns ]; then
   cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 fi
+[ -f assets/compile/Assets.car ] || ./assets/make_car.sh
+cp assets/compile/Assets.car "$APP/Contents/Resources/"
 cp -R Resources/fonts "$APP/Contents/Resources/fonts"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 
